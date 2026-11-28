@@ -46,6 +46,10 @@ Completed test set of questions to test the effectiveness of the prototype.
 
 Added 3 new open questions. 
 
+*11/28*
+
+
+
 ## Contents
 
 - [1 Problem research and scope](#1-problem-research-and-scope)
@@ -443,7 +447,7 @@ chunks: [{chunk_id: "fema-ida-programs-assistance-c02", score: 0.82}
 **Answer Response**: 
 ```
 status: answered
-answer_text: "FEMA may help pay rent if the home was your primary residence. [doc-03-c007]"
+answer_text: "FEMA may help pay rent if the home was your primary residence. [fema-ida-programs-assistance-c02"]"
 citations: [{chunk_id: "fema-ida-programs-assistance-c02", title: "Individuals and Households Program Fact Sheet - FEMA", url: "...", collection_date: "2026-11-19"}]
 
 //Note: on cilent side, response would look like
@@ -454,7 +458,7 @@ citations: [{chunk_id: "fema-ida-programs-assistance-c02", title: "Individuals a
 //   Collected: 2026-11-19
 ```
 
-**Ownership:** Identify the authoritative place for important facts.
+**Ownership:** 
 
 * **Source Provennance(doc_id, title, url, collection_date, metadata)**: owned by static corpus store. It should never get edited by other components who share this data such as the LLM. The LLM never writes titles, URLs, or dates, so it can't invent a source.
 * **Content**: Owned by the original agencies. Project only captures a snapshot of their content on the collection_date
@@ -479,16 +483,14 @@ Note: basing ownership on who gets the final say on specific piece of data, as d
 <!-- Assignment 4. Replace this block with your pseudocode. Explain any step
 that hides a guarantee, such as a protected write. -->
 
-```text
-ALGORITHM NAME(inputs)
-    replace with input checks
-    replace with decisions and state changes
-    replace with output and error behavior
-```
+
 
 ```text
 draft
 AnswerQuery(user_query)
+
+CONSTANTS: THRESHOLD = 0.4, TOP_K = 4, T = 5s
+
 #1 input check:
  IF user_query is empty or only whitespace
         RETURN "Please enter a question."        # no retrieval, no LLM call
@@ -503,39 +505,101 @@ candidates   = top TOP_K chunks from corpus store by similarity to query_vector
 # 4. Augment and generate
 prompt = instructions + labeled chunks (chunk_id + text) + user_query
              (instructions: answer in plain language, cite only the given chunk_ids)
+TRY raw_answer = call_llm(prompt) within T
+    ON failure or timeout
+        log(status = "generation_failed")
+        RETURN "Could not produce a verified answer."
+# 5. Verify citations (C1)
+cited_ids = take chunk_ids from raw_answer
+IF cited_ids is empty
+        log(status = "generation_failed")
+        RETURN "Could not produce a verified answer."
 
-    replace with decisions and state changes
-    replace with output and error behavior
+IF any id in cited_ids is not in the retrieved candidates
+        log(status = "generation_failed")
+        RETURN "Could not produce a verified answer."
+#6. Attach provennance(F1)
+    FOR each id in cited_ids
+        doc = corpus store lookup: chunk_id -> doc_id -> document record
+        sources.add(doc.title, doc.url, doc.collection_date)
+    log(status = "answered", cited_ids)
+    RETURN answer text + sources
+
 ```
 
-**Normal sequence:** Numbered steps or an explained sequence diagram.
+**Normal sequence:** 
 
-**Interrupted sequence:** Failure point, surviving state, and recovery.
+1. User sends "How do I apply for FEMA assistance after the flood caused by Ida, and what was the deadline??"
+2. The handler checks if user input is empty before entering. If empty, prompts the user to send a question. Otherwise continue
+3. The retriever returns fema-ida-programs-assistance-c02 (0.82) plus other top chunks, such as a second chunk at 0.61.
+4. Top score 0.82 >= 0.4 so safe guard passes
+5. The prompt is augmented with the labeled chunks and passes to LLM.
+6. Once LLM receives the prompt and IDs of chunks, (with instructions to respond in plain language) it creates a response with answer + which chunk to cite "The deadline was monday december 6, and...[chunk_id]"
+7. verify_citations confirms the chunk_id used by LLM was in relevant_chunks, looks up the meta data records and attaches "{ title: "Programs and Assistance Approved for Hurricane Ida Survivors", url: "[[https://www.nyc.gov/site/em/ready/be-ready-new-york.page](https://www.nyc.gov/site/em/ready/be-ready-new-york.page)]", collection_date: "2026-11-18" }"
+8. Returns the response to client, system produces status: answered
 
-**Overlapping activity:** A conflicting execution and the mechanism that handles it.
+**Interrupted sequence:**
 
-**Resource estimate:** A small justified estimate if it affects the choice.
+* **Failure point** The LLM returns an error of 500 between steps 5-6 due to too many request on google genai
+* **Surviving state**: The corpus, metadata, remains unchanged due to them being read-only. However the retrieved chunks and partial answer are lost
+* **Result**: The user gets generation_failed ("Could not produced a verifiable answer)
+* **Recovery:** the user resubmits. Retrying is safe because the operation is read-only and usually waiting or retries resolve a status error of 500
+
+**Overlapping activity:** Two users query at the same time. This is safe because each request/call to LLM  has its own separate variables. These variables only exist for the duration of that one call. The only shared mutable state is the log, which can be resolved with append only writes or basic lock. 
+
+
+| Variable | Maya's call | Luis's call |
+|---|---|---|
+| query | What housing help can I get after Ida? | How do I safely clean up mold after a flood |
+| retrieved | FEMA chunks | NYEM chunks |
+| answer | Maya's LLM response | Luis's LLM response |
+
+**Resource estimate(Assumptions):** The LLM call is the most costly at an assumed ~4 s, and verification process for it is negligible (simple check operation).
+
+Using about 10 documents. Each document may require 30 or so chunks (depending on the chunk sizes I choose to go with). In total that would be about 300 chunks. 
+
+The embedding model will turn every chunk and user question into a vector, to test for similarity. Each vector has about 384 entries (based on a widely used small model, all-MiniLM-L6-v2). One comparison would be 384 multiplications. If the system compares all 300 chunks against 384, 300 * 384 would be 115,200. This cost is negligible as a decent laptop can perform thousands of simple operations in milliseconds. So LLM call will stil be the most costly 
 
 ## 8 Failures and security
 
 <!-- Assignment 4. Include three adverse scenarios and two misuse cases. -->
 
+*Note*: Based on reading, may consider adding a request_id to each query instead of solely relying on query text. Things to consider: safe retries need stable identity for cases where system saves an outcome, but client side times out. System should be able to retrieve the same outcome, based on request_id  and use it for the retry. Another thing to note, retries should be bounded and shouldn't be allowed to retry forever. Misuse is different from accidents, so a threat model should highlight possible abuse of the system and the system's response to that action. Should display success and failure to user.
+
+
+**Bounded retry(Skip for time):**  This is a proposal. The user can retry up to three times manually. Retrying can change the failure outcome, but if 3 retries aren't enough then LLM time out may not be the issue. For one try, the system atomically retries for the user for a fixe d time, T, up to 10 s. For out_of_scope, or empty inputs, the system won't automatically retry since retrying won't fix this problem. This is only a proposal if I incorporate request_id for every queries. It will be decided after initial test phases to see if its necessary to avoid complications.
+
+
 | Scenario | State that may survive | Expected behavior | Planned check |
 |---|---|---|---|
+| LLM call times out or fails | Corpus unchanged. Retrieved chunks and any partial text are lost. | Return generation_failed ("could not produce a verified answer"). The user is free to resubmit query. This retry is safe because the operation is read only. If adding logs, logs will only be appended during status confirmation | (Assuming planned check indicates how to test expected behavior) Can create a timed_out variable to test call out failures. Can set it to be extremely minimal (0.01 seconds, impossible for LLM to work in time). Check the status value which should be generation_failed, and not status: answered. The user should see could not produced verifiable answer. |
+| LLM returns an answer with no citation, or cites a chunk_id outside the retrieved set | Corpus unchanged. The raw answer is discarded. | Verification rejects it and returns generation_failed. The unverified text is never shown (C1). | Instead of calling LLM (the function being call_llm(prompt) )  with the augmented prompt, create a fake LLM function that returns a fixed message ```python def fake_llm(prompt):return "FEMA may help pay rent. [no citation here]". The verification won't see an appropriate chunk_id from top_k retrieved, and automatically return the status generation failed. So the return statement of the fake llm is never shown to user.  |
+| Replace | Replace | Replace | Replace |
 | Replace | Replace | Replace | Replace |
 
-**Selected adverse case for the prototype:** Name the case and why it matters.
+**Selected adverse case for the prototype:** The second scenario matters the most. This is because it tests my core guarantee of every answer is met with a verifiable citation. This distinguishes this system from other LLMs users will have access too. And LLMs are at risks of hallucinations, this system is not.
 
-**Excluded conditions and consequences:** Replace.
+
+
+**Excluded conditions and consequences:** 
+
+* Permanent lost of corpus files with no backup. The consequence is restarting corpus ingestion for those files, and noting the content may change during this time.
+* Source agencies changing or removing the pages. The consequence is the deletion or update of these changes indicate the past versions are on reliable. Meaning the LLm's response will be inaccurate
+* Correct citations attached to wrong summary synthesize. Inaccurate information to the user
 
 | Possible misuse and affected asset | Response | Remaining limitation and check |
 |---|---|---|
-| Replace | Replace | Replace |
+| User abusing the prompt(prompting LLM to ignore instructions.) Asset: the guarantee that every answer is cited and grounded. | The prompt tells the LLM to use only the labeled chunks. LLM verification checks to see if chunk_id is accepted as well before giving response  | The model can still bypass verification check by including an acceptable chunk_id, but can also give out wrong answer due to user prompt instructions. Check: run a set of misleading-style questions and manually inspect the results. Passes if provides any of the acceptable answers mentioned in test question tables in section 2. |
+| Flooding the service with requests, or very long inputs(Also possibility of buffer overflows, or an injection type of attack). Asset: availability and the LLM quota or cost. | Cap the question length to 500 characters. | Prototype isn't built to handle many real users at once. Check: manually input questions that far exceed cap limit. A pass if it's rejected with a clear message and LLM is never called.  |
 
 ## 9 Implementation and feasibility
 
+*Note*: The smallest useful implementation must pick one critical operation, follow it end to end, incorporate the 'smallest' or all components that are required for this design. **Minimum requirements here exclude a user interface, can exclude full 10 static documents, agent tiers, logging.** but includes corpus and hteir chunks wiwth metadata, retriever with 0.4 threshold,  LLM call, citation verification and lookup,  and one way tto ask the question(can be via command line) 
+
+
+
 ## Smallest useful implementation path
-1. Load small initial batch (10 documents) of static corpus split into chunks  with their own chunk_id, title, url, collection date.
+1. Load small initial batch (2-3 documents) of static corpus split into chunks  with their own chunk_id, title, url, collection date.
 2. Connect query handler with retriever + scoring. low-score queries return the fixed limitation message immediately without calling the LLM.
 3. For above-threshold queries, pass labeled chunks to the LLM, require chunk_id citations, and map IDs back to stored title, url, and collection_date in application code
 4. LLM generates response for user
@@ -543,13 +607,67 @@ prompt = instructions + labeled chunks (chunk_id + text) + user_query
 <!-- Begin the feasibility experiment and path in Assignment 3; refine in Assignment 4;
 report implementation status in Assignments 5â€“6. -->
 
-**Minimal path:** The smallest useful end-to-end operation.
+**Minimal path:**  
+
+*Includes* Way to submit query(command line), LLM call, 2-3 documents with their chunks to answer atleast one test question in scope, one test question out of scope. Runs critical operation end to end
+
+*Excludes* Friendly user interface, full 10 document corpus, agent tiers, logging.
+
+1. Load small initial batch (2-3 documents of static corpus, split into chunks with own chunk_id and metadata.
+2. The query handler(coommand line prompt) sends the question to the retriever, which scores the chunks. If the top score is below the 0.4 threshold, return the fixed limitation message immediately, without calling the LLM.
+3. For above-threshold queries, build a prompt from the labeled top-K chunks and call the LLM, requiring chunk_id citations.
+4. Verify the answer: reject it with generation_failed if it has no citations or cites an ID outside the retrieved set.
+5. If it passes, map each cited ID back to its stored title, URL, and collection date in application code, and print the answer with its sources.
+
+
+*Example(skip for time)* 
+```text
+$ python ask.py "What housing help can I get after Ida?"
+
+- program runs pipline(retrieve, score, etc.) Print results
+
+FEMA may help pay rent if the home was your primary residence.
+
+Sources:
+1. Individuals and Households Program Fact Sheet - FEMA
+   https://www.fema.gov/sites/default/files/documents/fema_ia_individuals-households-program-fact-sheet_112024.pdf
+   Collected: 2026-11-19
+
+- if out of scope, result should be along the lines of
+
+This system only covers flood-related information for New York
+
+```
+
 
 **Feasibility experiment:** Question, procedure, evidence, finding, design consequence.
 
+**Question1** Is a 0.4 threshold cutoff score enough to determine whether or question is out of scope or in scope? 
+
+**Procedure1** Run test queries, t1-t11, record their scores
+
+**Evidence1:** A table of question, expected in/out of scope, top score, and which side of 0.4 it landed on. Essentially, checking the true answers(expected in/out scope) and the scores it landed on. All of the out of scope questions should have a maximum of 0.4 or lower score. 
+
+**Findings1** Not yet implemented experiement
+
+**Design consequence1**: Affects the 0.4 threshold. May keep it, change the value by increasing or possibly decreasing depending on results. 
+
 **Current implementation:** Distinguish implemented, reused, simulated, blocked, and deferred.
 
-**Run instructions and CI:** Link README.md and the recorded check.
+| Component | Status |
+|---|---|
+| Corpus ingestion | implemented/partial. Chunks size to be determined |
+| Retriever and threshold | reused | 
+| Verification and corpus look up | implemented/partial.  | 
+| Google genai LLM | reused | 
+| Fake LLM function (testing) | implemented | 
+| Length/cap | deffered. until testing. |
+| Agent tiers, live APIs, persona tailoring | deferred. semester II |
+
+
+**Run instructions and CI:** [README.md](README.md)
+
+CI configured, not yet run
 
 ## 10 Testing and verification
 
