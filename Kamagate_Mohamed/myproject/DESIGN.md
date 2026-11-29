@@ -413,12 +413,13 @@ Do not leave references to nonexistent images. -->
 
 | Record or structure | Fields and example values | Relationships and rules | Persistence |
 |---|---|---|---|
-| Source document (one of the 10 corpus documents) | doc_id, title, url, collection_date | Replace | What survives restart? |
-| Chunk (passage of document) | chunk_id, doc_id,text | Replace | What survives restart? |
-| Retrieval result | question, chunks, chunk_id | Replace | What survives restart? |
-| Answer response | status, answer_text | Replace | What survives restart? |
-| Replace | Replace | Replace | What survives restart? |
-| Replace | Replace | Replace | What survives restart? |
+| Source document (one of the 10 corpus documents) | doc_id, title, url, collection_date | One document has many chunks. doc_id identifies one snapshot of an entire page. Title, url, collection_date is set only at corpus ingestion[^6], never edited afterwards. | Survives on restart always. Read-only, never edited.  |
+| Chunk (passage of document) | chunk_id, doc_id, embeddings, text | Each chunk belongs to exactly one document. Each Chunk_id should be unique. The embeddings are derived directly from the text(i.e if embeddings are wrong, text has direct authority over embeddings, so can delete embedding and regenerate it from given chunk) | Text and metadata survive restart. Embeddings either stored on disk, or recomputed each startup(This does not refer to query embeddings as those are more unique, this refers to text from chunks embedddings).  |
+| Retrieval result | query, chunks[{chunk_id, score}] | Every chunk exist in the corpus. One retrieval result (chunk and its score) belongs to one question. Stores IDs and scores, not text/metadata.  The retriever retrieves chunks in response to user question and performs cosine similarity to do so. Chunks will be used for scoring and comparing to 0.4 threshold.  | Retreieval result does not survive, only exists for duration of the question response. |
+| Answer response | status, answer_text, citations | Citations has a value only when status is answered. Title, URL, and date copied from corpus store. the chunk ID used in retrieval result musut be the same as the one found in citations. | All of answer response does not survive. |
+
+
+[^6]: Phase where I'll be collecting, cleaning the raw public documents and turning them into chunks to be stored
 
 ## Show example values
 **Source document**:
@@ -446,7 +447,7 @@ chunks: [{chunk_id: "fema-ida-programs-assistance-c02", score: 0.82}
 
 **Answer Response**: 
 ```
-status: answered
+status: answered, status: generation_failed, status: out_of_scope 
 answer_text: "FEMA may help pay rent if the home was your primary residence. [fema-ida-programs-assistance-c02"]"
 citations: [{chunk_id: "fema-ida-programs-assistance-c02", title: "Individuals and Households Program Fact Sheet - FEMA", url: "...", collection_date: "2026-11-19"}]
 
@@ -574,8 +575,7 @@ The embedding model will turn every chunk and user question into a vector, to te
 |---|---|---|---|
 | LLM call times out or fails | Corpus unchanged. Retrieved chunks and any partial text are lost. | Return generation_failed ("could not produce a verified answer"). The user is free to resubmit query. This retry is safe because the operation is read only. If adding logs, logs will only be appended during status confirmation | (Assuming planned check indicates how to test expected behavior) Can create a timed_out variable to test call out failures. Can set it to be extremely minimal (0.01 seconds, impossible for LLM to work in time). Check the status value which should be generation_failed, and not status: answered. The user should see could not produced verifiable answer. |
 | LLM returns an answer with no citation, or cites a chunk_id outside the retrieved set | Corpus unchanged. The raw answer is discarded. | Verification rejects it and returns generation_failed. The unverified text is never shown (C1). | Instead of calling LLM (the function being call_llm(prompt) )  with the augmented prompt, create a fake LLM function that returns a fixed message ```python def fake_llm(prompt):return "FEMA may help pay rent. [no citation here]". The verification won't see an appropriate chunk_id from top_k retrieved, and automatically return the status generation failed. So the return statement of the fake llm is never shown to user.  |
-| Replace | Replace | Replace | Replace |
-| Replace | Replace | Replace | Replace |
+
 
 **Selected adverse case for the prototype:** The second scenario matters the most. This is because it tests my core guarantee of every answer is met with a verifiable citation. This distinguishes this system from other LLMs users will have access too. And LLMs are at risks of hallucinations, this system is not.
 
