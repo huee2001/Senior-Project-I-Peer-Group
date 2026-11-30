@@ -612,7 +612,7 @@ For the first prototype, the coordinator uses one lock around checking and updat
 
 ## Normal and interrupted sequences
 
-![Normal and interrupted PROCESS_BATCH sequences](assets/uml_batch_processing_sequences.png)
+![Normal and interrupted PROCESS_BATCH sequences](assets/batch_sequence.png)
 
 *Figure 4. Normal and interrupted PROCESS_BATCH sequences for batch B04.*
 
