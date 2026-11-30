@@ -3,15 +3,14 @@
 **Author:** Ibsan Hossain  
 **Course:** CSC 59866  
 **Selected project and option:** B2 - Reliable Data Exchange for Integrated Justice Records; generalized as a data-migration system  
-**Current assignment:** 3  
-**Sunday commit deadline:** November 22, 2026  
-**Monday presentation:** November 23, 2026  
-**Last updated:** November 22, 2026  
-**Document status:** Revised - ready for review
+**Current assignment:** 4  
+**Assignment 4 presentation:** November 30, 2026, 6:30 p.m.  
+**Last updated:** November 30, 2026  
+**Document status:** Assignment 4 draft - ready for review
 
 # Progress note
 
-For Assignment 3, I kept the larger Semester II goal from Assignments 1 and 2: a web-based data-migration system where a user can upload structured data, map source fields to a destination schema, start a multi-worker migration, monitor progress and errors, and later identify changed records from a newer source file. Based on the feedback from Assignments 1 and 2, I narrowed only the first working path so the core distributed behavior can be tested clearly. The first path uses a synthetic CSV, one fixed employee mapping, 100-row batches, exactly two worker processes, PostgreSQL as the planned destination, and reconciliation checks for missing or duplicate records. I selected the custom multi-worker approach over the single-worker baseline and Spark, defined the batch as the failure unit, and completed a rollback-and-retry feasibility experiment. My next step is to refine the data structures, algorithms, retry behavior, and monitoring details in Assignment 4.
+For Assignment 4, I connected the core migration requirements to concrete data records, algorithms, failure behavior, and planned tests. I defined persistent records for migration runs, mappings, batches, accepted destination rows, rejected rows, and reconciliation results. I refined `PROCESS_BATCH` so a batch has a stable identity, only one worker can actively claim it, and accepted/rejected results commit together. I added normal, interrupted, and overlapping execution sequences, including retry after a failure before commit. I also defined four planned tests covering normal processing, overlapping work, rollback/retry behavior, and invalid-row handling, plus the one-worker baseline for the Q1 throughput comparison. The earlier SQLite feasibility spike remains limited evidence; PostgreSQL and the complete one-worker/two-worker path are still planned.
 
 # Contents
 
@@ -172,14 +171,14 @@ The requirements below describe the **completed Semester II system**. The first 
 
 | ID | Required behavior and conditions | Acceptance check | Design and test reference |
 |---|---|---|---|
-| F1 | The completed system must accept a valid CSV file through the web interface, identify its source fields, and reject an unsupported or malformed input before migration begins. | Upload a valid CSV and confirm that its field names are shown. Then provide an invalid input and confirm that migration does not begin. | Sections 4-5 |
-| F2 | Before migration begins, the user must be able to map the required source fields to the fields expected by the destination schema. | Using the employee example, map `employee_number`, `full_name`, and `hire_date` to the required destination fields and confirm that the approved mapping is saved for the run. | Sections 4-5 |
-| F3 | After the mapping is confirmed, the system must divide the migration into batches and process the source records through one or more workers while producing records that follow the destination schema. It must identify records or batches that fail. | Run a known synthetic dataset, confirm the expected batches are created, and compare successful and failed results with the expected output. | Sections 4-5 |
-| F4 | The user must be able to monitor migration status and errors and view a final summary containing total, completed, rejected/failed, missing, and duplicate results. | Run a controlled migration and confirm that progress/error information changes during processing and that the final totals match the actual results. | Sections 4-5 |
+| F1 | The completed system must accept a valid CSV file through the web interface, identify its source fields, and reject an unsupported or malformed input before migration begins. | Upload a valid CSV and confirm that its field names are shown. Then provide an invalid input and confirm that migration does not begin. | Sections 4-6 |
+| F2 | Before migration begins, the user must be able to map the required source fields to the fields expected by the destination schema. | Using the employee example, map `employee_number`, `full_name`, and `hire_date` to the required destination fields and confirm that the approved mapping is saved for the run. | Sections 4-6 |
+| F3 | After the mapping is confirmed, the system must divide the migration into batches and process the source records through one or more workers while producing records that follow the destination schema. It must identify records or batches that fail. | Run a known synthetic dataset, confirm the expected batches are created, and compare successful and failed results with the expected output. | Sections 4-7; T1 |
+| F4 | The user must be able to monitor migration status and errors and view a final summary containing total, completed, rejected/failed, missing, and duplicate results. | Run a controlled migration and confirm that progress/error information changes during processing and that the final totals match the actual results. | Sections 4-7; T1-T3 |
 | F5 | When a newer version of previously migrated source data is provided, the completed system should identify new or changed records so unchanged records do not need to be processed again. | Use an original file and a second version containing an unchanged record, a changed record, and a new record. Confirm that the changed and new records are identified for later processing. | Later Semester II |
-| C1 | Every record reported as successfully migrated must match the approved field mapping and transformation rules and must be accounted for exactly once. | Compare the source IDs, rejected IDs, and destination records with known expected results. | Sections 4-5 |
-| C2 | One initial migration failure unit is one batch of at most 100 rows. If a worker or database failure occurs before commit, zero destination rows from that batch are committed. A successful retry must not create duplicate IDs. | Simulate a failure after writing row 37 of a 100-row batch but before commit. Confirm that 0 rows remain after rollback. Retry the complete batch and confirm all expected IDs appear once. | Section 9 |
-| Q1 | **Proposed target:** On the same computer, the same 100,000-row synthetic CSV and transformations will be run five times with one worker and five times with exactly two workers. After resetting the destination between runs, the median two-worker throughput should be at least 25% higher in records per second while still satisfying C1 and C2. | Record elapsed time and throughput for every run. Compare the median one-worker and two-worker results and perform reconciliation after each run. | Planned; not yet measured |
+| C1 | Every record reported as successfully migrated must match the approved field mapping and transformation rules and must be accounted for exactly once. | Compare the source IDs, rejected IDs, and destination records with known expected results. | Sections 6-7; T1-T2 |
+| C2 | One initial migration failure unit is one batch of at most 100 rows. If a worker or database failure occurs before commit, zero destination rows from that batch are committed. A successful retry must not create duplicate IDs. | Simulate a failure after writing row 37 of a 100-row batch but before commit. Confirm that 0 rows remain after rollback. Retry the complete batch and confirm all expected IDs appear once. | Sections 7-10; T3 |
+| Q1 | **Proposed target:** On the same computer, the same 100,000-row synthetic CSV and transformations will be run five times with one worker and five times with exactly two workers. After resetting the destination between runs, the median two-worker throughput should be at least 25% higher in records per second while still satisfying C1 and C2. | Record elapsed time and throughput for every run. Compare the median one-worker and two-worker results and perform reconciliation after each run. | Section 10; planned |
 
 ## First-prototype requirement subset
 
@@ -437,14 +436,14 @@ This setup demonstrates separate worker processes and overlapping work. It does 
 | Component | Responsibility | Input | Output or state change |
 |---|---|---|---|
 | Web Interface | Upload file, display fields, collect mapping, start run, display progress/errors | User actions and CSV | Approved user input and displayed status |
-| Schema Mapping/Validator | Check required destination fields and approved mappings | Source headers and user mapping | Approved mapping or mapping error |
-| CSV Loader | Read CSV and source rows | CSV file | Parsed rows or input error |
-| Batch Splitter | Divide work into fixed units | Valid source rows | Batches of up to 100 rows |
-| Coordinator | Assign batches, collect worker results, track run state | Batch tasks and worker events | Batch statuses, progress, errors, run totals |
-| Worker | Transform a batch, reject invalid rows, and write valid rows | Batch task and approved mapping | Batch result and destination changes |
-| PostgreSQL Store | Persist accepted records | Transformed rows | Committed rows or transaction failure |
-| Monitoring/Error Reporter | Track and expose progress, failures, and final totals | Coordinator/worker/reconciliation events | User-visible progress and error information |
-| Reconciler | Compare expected and observed IDs/values | Source, rejected, and destination results | Loaded, rejected, missing, duplicate, mismatch counts |
+| Schema Mapping/Validator | Check required destination fields and approved mappings | Source headers and user mapping | Approved immutable mapping for a run or mapping error |
+| CSV Loader | Read CSV, validate required headers, and identify duplicate source IDs | CSV file | Parsed rows or input error |
+| Batch Splitter | Divide one validated run into fixed work units | Valid source rows | Batches of 1 to 100 rows |
+| Coordinator | Create runs/batches, atomically claim work, assign batches, collect results, and track retries | Batch records and worker events | Batch states, progress, retry decisions, and run totals |
+| Worker | Transform one claimed batch and write its accepted/rejected results | `BatchTask` and approved mapping | `BatchResult` and transactional database changes |
+| PostgreSQL Store | Persist migration metadata, accepted destination rows, rejected rows, and reconciliation results | Transactional writes | Committed records or transaction failure |
+| Monitoring/Error Reporter | Expose progress, failures, and final totals | Run, batch, worker, and reconciliation state | User-visible status and error information |
+| Reconciler | Compare expected source IDs with accepted and rejected results | Source IDs, destination rows, rejected rows | Missing, duplicate, and mismatch counts |
 | File Change Tracker | Identify new/changed records in a newer file | Record key plus stored version/hash information | Records selected for later reprocessing |
 
 ## Critical operation - PROCESS_BATCH
@@ -458,145 +457,219 @@ The critical operation is `PROCESS_BATCH`. It is linked to F3, F4, C1, and C2.
 A batch task contains:
 
 ```text
-batch_id: non-empty string
+run_id: non-empty string
+batch_id: non-empty string unique within the run
 source_rows: list containing 1 to 100 source rows
-mapping_id: string identifying the approved mapping for the run
+mapping_id: identifier of the approved mapping
+payload_hash: hash of the normalized batch contents
 ```
 
-For the first prototype, `mapping_id` refers to the fixed employee mapping. In the completed web system, it refers to the mapping approved by the user before the migration starts.
-
-Example source row:
+Each source row in the first prototype contains:
 
 ```text
-employee_number = E101
-full_name = Ava Chen
-hire_date = 2021-05-10
+employee_number: non-empty source ID
+full_name: source name value
+hire_date: source date value
 ```
+
+For the first prototype, `mapping_id = employee-fixed-v1`. The mapping is immutable after the run starts.
 
 ### Output
 
-Expected transformed values:
+A completed result contains:
 
 ```text
-employee_id = E101
-first_name = Ava
-last_name = Chen
-start_date = 2021-05-10
-```
-
-A successful batch result contains information such as:
-
-```text
+run_id
 batch_id
 status = completed
+loaded_count
+rejected_count
 loaded_ids
 rejected_rows_with_reasons
 elapsed_time
 ```
 
-Example:
+A failed or repeated call returns a defined status such as:
 
 ```text
-batch_id = B03
-status = completed
-loaded_count = 99
-rejected_count = 1
-rejected = [(E245, name_split_rule)]
+batch_failed
+batch_in_progress
+batch_identity_conflict
 ```
-
-The monitoring component receives the batch status and updates progress/error information.
 
 ### State changes
 
-For accepted rows:
+1. Validate the batch identity, size, mapping, and source IDs.
+2. Atomically claim `(run_id, batch_id)` so only one worker actively processes the batch.
+3. Transform rows in memory into accepted rows and rejected rows.
+4. Begin one destination transaction.
+5. Write accepted destination rows.
+6. Write rejected-row records and reasons.
+7. Mark the batch `completed` with its counts and committed payload hash.
+8. Commit these related changes together.
+9. Return the saved `BatchResult` and update run-level progress.
 
-1. apply the approved transformation,
-2. begin the batch transaction,
-3. write accepted rows,
-4. commit the transaction,
-5. return the batch result,
-6. update progress/monitoring state, and
-7. include any rejected rows or errors in the run report.
+If the transaction fails before commit, the transaction is rolled back. A separate recovery update marks the batch `failed` when the metadata store is available.
 
-Rejected rows do not create destination employee records.
+### Errors and caller actions
 
-### Errors
-
-**Missing required source field or required mapping:**  
-Stop the migration before batch processing begins and report the problem to the user.
+**Invalid batch or mapping:**  
+Reject the operation before a destination transaction begins.
 
 **Name does not fit the split rule:**  
-Reject the row with `name_split_rule` and include it in the monitoring/final report.
+Reject only that row with `name_split_rule`. The remaining valid rows may still be committed when the batch completes.
+
+**Duplicate source ID within the run:**  
+Do not silently create a second destination record. Stop or reject the conflicting input and include it in reconciliation.
 
 **Worker or database failure before commit:**  
-Roll back the batch transaction, mark the batch failed, and report the failure. Zero rows from that transaction remain committed.
+Roll back the transaction. Zero accepted/rejected results from that transaction become final. The coordinator may retry the same batch.
 
-**Duplicate or conflicting source ID:**  
-Do not silently create another destination record. Report the conflict for reconciliation and monitoring.
-
-### Unsuccessful example
-
-Suppose batch B04 contains 100 rows.
-
-A simulated failure occurs after the 37th row has been written inside the open transaction but before commit.
-
-Expected state after rollback:
-
-```text
-batch B04 status = failed
-committed destination rows from B04 = 0
-monitoring event = batch_failed
-```
-
-After retrying the complete batch successfully:
-
-```text
-stored IDs = 100
-missing IDs = 0
-duplicate IDs = 0
-incorrect mapped values = 0
-batch B04 status = completed
-```
+**Database unavailable:**  
+Do not report the batch as completed. Return or record `database_unavailable` and retry only according to the bounded retry policy.
 
 ### Repeated or overlapping calls
 
-The two workers may process different batches at the same time.
+The stable identity of a batch is `(run_id, batch_id, payload_hash)`.
 
-During a normal run, the same batch should not intentionally be assigned to two workers. If a failed batch is retried, destination uniqueness rules and reconciliation are used to make sure the retry does not create duplicate IDs.
+- If the same completed batch is requested again with the same payload hash, return the saved completed result without inserting the rows again.
+- If the same `(run_id, batch_id)` is supplied with different contents, return `batch_identity_conflict`.
+- If another worker currently owns a valid processing claim for the batch, do not start a second copy; return `batch_in_progress`.
+- Different batches may be processed by Worker 1 and Worker 2 at the same time.
+- `employee_id` is unique in the destination, so an accidental duplicate that escapes earlier validation cannot silently create a second employee record.
 
-The exact retry limit, timeout behavior, monitoring-event format, and persistent batch-status schema will be defined in Assignment 4.
+For the first prototype, a processing claim that has made no progress for 30 seconds is considered stale and may be retried. A batch is retried at most two times before the run requires operator review. These initial values can be reconsidered after implementation evidence.
 
 # 6 Data structure design
 
-**Work to come - Assignment 4.**
+The coordinator and PostgreSQL store the records needed to track each migration and protect C1 and C2.
+
+| Record and key | Fields, types, and sample values | Rules and persistence |
+|---|---|---|
+| `MigrationRun`, keyed by `run_id` | `run_id:string = R001`, `mapping_id:string = employee-fixed-v1`, `status:enum = running`, `worker_count:int = 2` | One run uses one mapping and owns many batches. Saved for the run. |
+| `MappingRecord`, keyed by `mapping_id` | `mapping_id:string = employee-fixed-v1`, `rules:object = employee_number -> employee_id; full_name -> first_name + last_name; hire_date -> start_date` | The approved mapping is immutable after the run starts so retries use the same transformation rules. |
+| `BatchRecord`, keyed by `(run_id, batch_id)` | `run_id:string = R001`, `batch_id:string = B04`, `row_count:int = 100`, `status:enum = processing`, `worker_id:string? = W2`, `payload_hash:string` | Batch ID is unique within a run. One batch can be actively processed by only one worker. |
+| `DestinationEmployee`, keyed by `employee_id` | `employee_id:string = E0101`, `first_name:string = Ava`, `last_name:string = Chen`, `start_date:date = 2021-05-10`, `batch_id:string = B04` | `employee_id` is unique. Accepted rows are persistent destination data. |
+| `RejectedRecord`, keyed by `(run_id, source_id)` | `run_id:string = R001`, `source_id:string = E0245`, `batch_id:string = B04`, `reason:string = name_split_rule` | A rejected source ID is saved once with a reason. |
+| `ReconciliationReport`, keyed by `run_id` | `total:int = 1000`, `loaded:int = 995`, `rejected:int = 5`, `missing:int = 0`, `duplicate:int = 0`, `mismatch:int = 0` | One final report summarizes the run and checks C1. |
+
+A `MigrationRun` owns many `BatchRecord` entries. Each completed batch can create destination rows and rejected-row records. Every source ID in a completed run must end as either loaded exactly once or rejected with a documented reason.
+
+The coordinator owns batch status and assignment. PostgreSQL is the authoritative store for committed destination rows, rejected rows, and completed batch state. Worker memory is temporary and is not trusted after a worker failure.
+
+The main correctness rules are:
+
+- `(run_id, batch_id)` must be unique.
+- `employee_id` must be unique in the destination.
+- A completed batch must satisfy `loaded_count + rejected_count = row_count`.
+- A source ID cannot be both finally loaded and finally rejected in the same run.
+- A batch cannot be marked completed until its destination rows, rejected rows, and completed state commit together.
+- If the transaction rolls back, none of those writes are final.
+
+For the classroom prototype, the synthetic input, batch records, rejected records, reconciliation report, and experiment evidence are retained for the full run and grading period.
 
 # 7 Algorithm design and execution
 
-**Work to come - Assignment 4.**
+## Critical operation pseudocode
+
+```text
+PROCESS_BATCH(run_id, batch_id, source_rows)
+
+    validate batch size and source IDs
+
+    under batch-claim protection:
+        if batch is already completed:
+            return saved result
+        if batch is already being processed:
+            return batch_in_progress
+        claim batch for this worker
+
+    accepted_rows = empty list
+    rejected_rows = empty list
+
+    for each source row:
+        if full_name cannot be split into first and last name:
+            add row to rejected_rows with name_split_rule
+        else:
+            transform row and add it to accepted_rows
+
+    begin database transaction
+
+    try:
+        insert accepted_rows
+        insert rejected_rows
+        mark batch completed with counts
+        commit transaction
+        return completed result
+
+    if worker or database failure occurs before commit:
+        rollback transaction
+        mark batch failed when possible
+        return batch_failed
+```
+
+For the first prototype, the coordinator uses one lock around checking and updating the `BatchRecord` claim. The batch claim protects C1 when activities overlap. Worker 1 may process B01 while Worker 2 processes B02, but the same B04 should not be processed by both workers at the same time. A second request for an in-progress B04 does not start another copy. If B04 already completed, the saved result is returned instead of inserting the rows again.
+
+## Normal and interrupted sequences
+
+![Normal and interrupted PROCESS_BATCH sequences](assets/uml_batch_processing_sequences.png)
+
+*Figure 4. Normal and interrupted PROCESS_BATCH sequences for batch B04.*
+
+In the normal case, B04 changes from `queued` to `processing` when claimed, then to `completed` after the accepted and rejected results are saved and the transaction commits.
+
+In the interrupted case, the worker writes rows 1 through 37 and then a worker or database failure occurs before commit. PostgreSQL rolls back the transaction, so B04 is not marked completed and zero final rows from B04 remain. The coordinator retries the same B04 from the beginning. After the successful retry, all 100 source IDs must be accounted for exactly once. This is the same C2 behavior tested by the earlier feasibility spike.
 
 # 8 Failures and security
 
-**Work to come - Assignment 4.**
+## Adverse scenarios
+
+| Adverse scenario | Saved state and caller-visible outcome | Recovery or response |
+|---|---|---|
+| Worker or database failure before commit | Earlier completed batches remain saved. No final rows from the failed B04 transaction should remain. The coordinator/user sees B04 as failed rather than completed. | Roll back B04 and retry the same batch identity. |
+| Batch commits but the result message is lost | PostgreSQL already contains the committed rows and completed batch state. The caller may not receive the completion reply. | Look up or repeat the same batch identity; return the saved completed result instead of inserting again. |
+| PostgreSQL is temporarily unavailable | Earlier committed data remains. The new batch cannot safely complete, and the caller receives a database-unavailable/failed outcome. | Do not report success. Leave the batch failed or pending for later retry. |
+
+## Plausible misuse cases
+
+| Misuse case | Response |
+|---|---|
+| Reuse the same batch ID with different row contents | Return `batch_identity_conflict` and preserve the original batch. |
+| Provide malformed input or a duplicate source ID | Return an input/duplicate-ID error before final destination data is written and report the reason. |
+
+## Selected adverse case
+
+The Assignment 5 demonstration will use the failure-after-row-37 case. B04 contains 100 rows. The operation is interrupted after row 37 is written but before commit. The expected result is zero committed B04 rows after rollback. The same B04 is then retried and should finish with 100 accounted IDs, 0 missing IDs, and 0 duplicates.
+
+The first prototype does not claim recovery from permanent database loss, host compromise, multi-datacenter failure, or a complete production authentication failure.
 
 # 9 Implementation and feasibility
 
-## Minimal implementation path
+## Refined minimal implementation path
 
-The first working path will use a 1,000-row synthetic employee CSV with one fixed mapping. The file will be divided into ten batches of 100 rows and processed using exactly two worker processes.
+The implementation will grow in small steps:
 
-Each worker will transform the assigned records and load accepted rows into PostgreSQL. The system will also record rejected rows and use reconciliation to check for missing or duplicate IDs.
+1. Run the existing Python/SQLite rollback-and-retry spike for one 100-row batch.
+2. Reproduce the same 100-row batch with PostgreSQL.
+3. Load 1,000 synthetic employee rows and divide them into ten 100-row batches.
+4. Run the ten batches with one worker and verify reconciliation.
+5. Run the same workload with exactly two workers.
+6. Repeat the row-37 failure in PostgreSQL and verify rollback/retry behavior.
+7. Add basic run progress and reconciliation output.
+8. Later connect the proven core path to the Semester II web upload, mapping, and change-tracking features.
 
-The web interface, interactive field mapping, richer monitoring, and file-based change tracking will be added after the core migration path is working.
+The main dependencies are Python, PostgreSQL, the fixed employee mapping, synthetic input data, and local worker processes.
 
 ## Feasibility experiment
 
 **Question:** Can a 100-row batch fail before commit and then be retried without leaving partial data, missing IDs, or duplicate IDs?
 
-**Procedure:** A small Python experiment created 100 synthetic employee records with IDs E0001 through E0100. The records were written inside one transaction. A simulated failure occurred after row 37 was written but before the transaction committed. The transaction was then rolled back, the stored rows were checked, and the complete 100-row batch was retried.
+**Procedure:** A small Python experiment created 100 synthetic employee records. It opened one SQLite transaction, intentionally failed after row 37 was written but before commit, rolled back, checked the stored rows, and then retried the complete batch.
 
-**Evidence and finding:**
+**Observed evidence:**
 
 ```text
+Failure: simulated failure after writing row 37 before commit
 Rows stored after rollback: 0
 Rows stored after retry: 100
 Missing IDs after retry: 0
@@ -604,29 +677,69 @@ Duplicate IDs after retry: 0
 Rows with incorrect mapped values: 0
 ```
 
-The experiment showed that rollback prevented a partially completed batch from remaining in the destination. After retrying the full batch, all 100 expected IDs appeared exactly once with the correct mapped values.
+**Finding and decision:** The limited experiment supports using one 100-row batch as the first transaction and failure unit. A failed pre-commit batch should be rolled back and retried as a whole.
 
-**Design consequence:** Use a batch of at most 100 rows as the initial transaction and failure unit. If a worker or database failure occurs before commit, the entire batch should be rolled back and retried instead of continuing from an uncertain row.
-
-**Limit:** SQLite was used as a lightweight stand-in for this experiment. PostgreSQL remains the planned destination, so the same controlled failure should be tested with PostgreSQL during the later implementation.
+**Limit:** The experiment used SQLite. PostgreSQL, the two-worker path, and the persistent batch-claim rule are still planned and must be tested separately.
 
 ## Current implementation status
 
 | Status | Description |
 |---|---|
-| Tested | 100-row transaction rollback and full-batch retry |
-| Reused | Python and SQLite transaction support |
+| Implemented and observed | Python/SQLite 100-row rollback-and-retry spike |
 | Simulated | Failure after row 37 before commit |
-| Planned | PostgreSQL, 1,000-row input, batch splitter, one-worker mode, and two-worker mode |
-| Deferred | Web UI, interactive mapping, richer monitoring, and file-based change tracking |
+| Planned next | PostgreSQL version of the same batch operation |
+| Planned after that | 1,000-row splitter, one-worker/two-worker modes, reconciliation |
+| Deferred | Web UI, interactive mapping, richer monitoring UI, file-based change tracking |
 
 # 10 Testing and verification
 
-**Work to come - Assignment 4.**
+The tests below are planned. Their expected results are written before they are run.
+
+| Test and requirement | Setup and action | Expected result |
+|---|---|---|
+| **T1 Normal batch - F3, C1** | Start with an empty destination. Process one valid 100-row batch. | Batch completes. 100 IDs are loaded exactly once, with 0 missing, 0 duplicate, and 0 mapped-value mismatches. |
+| **T2 Overlapping batches - C1** | Let Worker 1 process B01 while Worker 2 processes B02. Also try to give B04 to two workers at nearly the same time. | B01 and B02 may run together. Only one worker processes B04. No destination ID is duplicated. |
+| **T3 Failure before commit - C2** | Interrupt B04 after row 37 is written but before commit, inspect the destination, then retry B04. | After failure, 0 B04 rows remain committed. After retry, all 100 IDs are accounted for exactly once. |
+| **T4 Invalid row - F3, C1** | Include one row whose name cannot be split into first and last name. | The invalid row is rejected with `name_split_rule`; valid rows still complete; reconciliation accounts for every source ID. |
+
+## Baseline and measurement plan
+
+The Q1 baseline is one worker. The comparison is exactly two workers on the same computer.
+
+Use the same 100,000-row synthetic CSV, the same fixed mapping, 100-row batches, and the same PostgreSQL settings. Run five one-worker trials and five two-worker trials. Reset the destination between trials.
+
+For each trial, start a monotonic timer immediately before the first batch is submitted and stop it after the final batch result and reconciliation are complete. Calculate `throughput_records_per_second = 100000 / elapsed_seconds`. Use seconds for elapsed time and records per second for throughput.
+
+For each run record:
+
+```text
+worker_mode
+elapsed_seconds
+throughput_records_per_second
+completed_rows
+rejected_rows
+missing_ids
+duplicate_ids
+mapped_value_mismatches
+```
+
+The main comparison is median throughput. The proposed target remains at least 25% higher median throughput with two workers while still satisfying C1 and C2.
+
+The only actual evidence currently available is the SQLite rollback/retry experiment from Section 9. T1-T4 and the throughput comparison remain planned.
 
 # 11 Operation maintenance and future work
 
-**Work to come - later assignments.**
+| Risk | How to detect it | Maintenance or next action |
+|---|---|---|
+| Two workers do not improve throughput enough to justify the extra coordination | Q1 shows similar or worse median throughput than one worker | Keep the one-worker baseline and reconsider batch size or worker design before claiming a performance benefit. |
+| Retry or claim logic creates missing or duplicate data | T2/T3 or reconciliation reports missing or duplicate IDs | Stop the run, preserve the evidence, fix the claim/transaction rule, and rerun correctness tests before performance tests. |
+| SQLite behavior does not match PostgreSQL behavior | PostgreSQL T3 leaves unexpected state or different transaction errors | Treat the SQLite result as limited evidence and revise the design around the PostgreSQL observation. |
+
+The first operational path is one PostgreSQL batch with one worker and a reconciliation result. After that, add ten batches, the second worker, and the controlled failure case.
+
+A major Semester II change is replacing the fixed mapping with interactive web mapping. `PROCESS_BATCH` should still receive a stable mapping for the run so a retry cannot apply different transformation rules to the same batch.
+
+Only synthetic employee data is required for the classroom prototype. Production authentication, backups, secrets management, and multi-machine fault tolerance remain outside the current evidence.
 
 # 12 Revision history and references
 
@@ -636,33 +749,35 @@ The experiment showed that rollback prevented a partially completed batch from r
 |---|---|---|
 | November 6, 2026 | Created the initial Assignment 1 problem, workflow, bounded contribution, and Semester II web-based migration goal. | Assignment 1 required the problem and project boundary to be understandable before later design work. |
 | November 13, 2026 | Added the completed-system requirements, correctness rules, performance target, and alternatives. | Assignment 2 required observable requirements and comparison of possible approaches. |
-| November 22, 2026 | Selected the custom multi-worker approach, defined 100-row batches and exactly two workers for the first distributed prototype, added architecture/components/interfaces, and completed the batch-failure feasibility experiment. The overall web UI, mapping, monitoring, and file-based change-tracking goals were preserved while only the first implementation path was narrowed. | Feedback from Assignments 1 and 2 required a smaller first end-to-end path, a defined failure unit, a fixed worker comparison, and clearer correctness evidence without removing the larger Semester II product direction. |
+| November 22, 2026 | Selected the custom multi-worker approach, defined 100-row batches and exactly two workers for the first distributed prototype, added architecture/components/interfaces, and completed the batch-failure feasibility experiment. | Feedback from Assignments 1 and 2 required a smaller first end-to-end path, a defined failure unit, a fixed worker comparison, and clearer correctness evidence. |
+| November 30, 2026 | Added the migration records, `PROCESS_BATCH` pseudocode, normal/interrupted operation traces, adverse and misuse cases, planned tests, measurement method, and maintenance risks. Refined the implementation path from the SQLite spike to PostgreSQL and then one/two-worker testing. | Assignment 4 requires the data and steps that preserve C1/C2 during normal, overlapping, and failed execution, with expected test outcomes defined before the tests run. |
 
 ## Feedback incorporated
 
-| Prior feedback or direction | Assignment 3 response |
+The main prior instructor feedback remains reflected throughout the design:
+
+| Prior feedback or direction | Current response |
 |---|---|
-| The original technical solution was too simple and should become a more general migration tool. | The larger Semester II system remains a general web-based migration product rather than a justice-only reconciliation script. |
-| The project direction should include a web UI where users can upload data and map old fields to a new schema. | Web upload and interactive schema mapping remain explicit parts of the target architecture and F1-F2. |
-| Use distributed processing for large migration work. | The selected solution is a custom multi-worker migration pipeline, beginning with exactly two workers. |
-| Include monitoring/change-watching behavior. | F4 and the architecture include progress/error monitoring, and F5 keeps limited file-based change detection as a later Semester II feature. |
-| The first working path was too broad. | Only the first prototype is narrowed to CSV, fixed mapping, two workers, storage, basic progress/error reporting, and reconciliation. |
-| The distributed need was not tied to a specific migration step. | The design focuses the distributed problem on the processing/loading stage. |
-| C2 did not define a failure unit. | One batch is defined as at most 100 rows and is the initial transaction/failure unit. |
-| Q1 did not fix the worker count or repeated-run method. | The comparison is one worker versus exactly two workers, five runs each, using the same machine and workload. |
-| F5 was too much for the first path. | F5 remains part of the final product but is deferred until the core path works. |
-| Workflow image/navigation needed improvement. | The workflow image is embedded using Markdown and the contents use Markdown links. |
-| Separate weekly files broke design continuity. | Assignment 3 updates the single continuing `DESIGN.md` file. |
+| The project should be a general migration tool rather than a justice-only reconciliation script. | The Semester II target remains a general web-based data-migration product. |
+| The first working path was too broad. | The implementation path begins with one fixed mapping, PostgreSQL, 100-row batches, and the one/two-worker core before web/change-tracking integration. |
+| The distributed need was not tied to a specific migration step. | Worker overlap is limited to the processing/loading stage and traced through `PROCESS_BATCH`. |
+| C2 did not define a failure unit. | A batch of at most 100 rows is the transaction/failure unit, with explicit rollback/retry behavior in Sections 5-10. |
+| Q1 did not fix worker count or repeated-run method. | Section 10 defines one worker versus exactly two workers, five runs each, same 100,000-row workload, reset procedure, median throughput, and correctness checks. |
+| F5 was too much for the first path. | File-based change detection remains in Semester II scope but is deferred until the core migration path works. |
+| Weekly copies broke design continuity. | Assignment 4 continues the same evolving `DESIGN.md`. |
+
+**Feedback status:** No new written Assignment 3 instructor or peer feedback was included in the materials used for this revision. If new feedback is received, it should be added here and the affected design sections updated before the final Assignment 4 commit/presentation.
 
 ## Open question
 
 | Open question | Why it matters | Next action |
 |---|---|---|
-| Does using two workers improve throughput enough to justify the extra coordination while still keeping reconciliation, failure recovery, and monitoring correct? | The answer determines whether the distributed design provides a useful benefit over the one-worker baseline. | Implement the one-worker and two-worker core paths and run the fixed Q1 performance comparison. |
+| Does the proposed atomic batch claim plus PostgreSQL transaction prevent duplicate work when a completed or in-progress batch is repeated? | This is the central overlap condition behind C1 and determines whether retries are safe. | Implement the one-batch PostgreSQL path and run T2/T3 before the throughput benchmark. |
+| Does using two workers improve throughput enough to justify the extra coordination while keeping C1/C2 true? | This determines whether the distributed design provides useful benefit over the one-worker baseline. | Run the fixed Q1 comparison after T1-T3 pass. |
 
 ## Assistance and reuse
 
-This document is based on my B2 Problem Understanding Paper, the course-provided design template, the Software Project Design Handbook, the Assignment 1 and Assignment 2 feedback, and the referenced technical documentation. No PostgreSQL performance results are claimed in this Assignment 3 document.
+This document is based on my B2 Problem Understanding Paper, the course-provided design template, the Software Project Design Handbook, the Assignment 1 and Assignment 2 feedback, the earlier Assignment 3 design, and the referenced technical documentation. Synthetic data is used for the prototype. The SQLite feasibility spike is labeled separately from planned PostgreSQL and two-worker evidence.
 
 ## References
 
@@ -682,12 +797,28 @@ This document is based on my B2 Problem Understanding Paper, the course-provided
 
    https://www.postgresql.org/docs/current/tutorial-transactions.html
 
-5. Python Software Foundation. *concurrent.futures - Launching parallel tasks.* Supports the planned local process-based worker model.
+5. PostgreSQL Global Development Group. *Constraints.* Supports destination and metadata uniqueness rules.
+
+   https://www.postgresql.org/docs/current/ddl-constraints.html
+
+6. Python Software Foundation. *concurrent.futures - Launching parallel tasks.* Supports the planned local process-based worker model.
 
    https://docs.python.org/3/library/concurrent.futures.html
 
-6. Debezium. *Debezium Connector for PostgreSQL.* Provides a reference for detecting later database changes after an initial snapshot and helps distinguish database CDC from the simpler file-based change tracking planned for this project.
+7. Amazon Web Services Builders' Library. *Making retries safe with idempotent APIs.* Background for stable operation identity and safe repeated requests.
 
-   https://debezium.io/documentation/reference/stable/connectors/postgresql.html
+   https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
 
-7. CSC 59866 course materials. *Software Project Design Handbook* and *Design Document Template*, Fall 2026. Used for the assignment structure and weekly design process.
+8. Amazon Web Services Builders' Library. *Timeouts, retries and backoff with jitter.* Background for bounded retry behavior.
+
+   https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+
+9. OWASP. *Threat Modeling.* Background for connecting misuse cases to affected assets and design responses.
+
+   https://owasp.org/www-community/Threat_Modeling
+
+10. Debezium. *Debezium Connector for PostgreSQL.* Provides a reference for detecting later database changes after an initial snapshot and helps distinguish database CDC from the simpler file-based change tracking planned for this project.
+
+    https://debezium.io/documentation/reference/stable/connectors/postgresql.html
+
+11. CSC 59866 course materials. *Software Project Design Handbook* and *Design Document Template*, Fall 2026. Used for the assignment structure, data-design guidance, failure-model guidance, and test-planning process.
