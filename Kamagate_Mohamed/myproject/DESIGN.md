@@ -192,7 +192,7 @@ Do not leave references to nonexistent images. -->
 | T10 | How to safely clean up mold after a flood event? | Yes | Ny Department of Health(https://healthweb-back.health.ny.gov/environmental/emergency/flood/mold_bacteria_cleaning.htm)   | Any mention of how to identify mold and how to safely get rid of it(various steps like drying methods mentioned on the site). |
 | T11 | How do I start a repair case if my landlord won't fix flood damage? | Yes | tenant rights( https://tenant-rights.com/new-york/flood-risk-and-tenant-rights-in-new-york) | File the Housing Court form for a repair proceeding (which is considered a HP action) and bring documentation of the damage and communications |
 | T12 | Is it risky to withhold rent if landlord doesn't do repairs after a flood related event? | Yes | tenant rights(https://tenant-rights.com/new-york/hurricane-sandy-flood-damage-rights-ny-renters) | It is specifically noted that it is risky to withhold rent in New York. System should mention this, and mention the recommended action which is to document and file complaint channels. |
-| T13 | 1 | 2 | 3 | 4 |
+| T13 | How effective is FEMA with assistance in regards to HUrricane Ida? | No. This type of analytics isn't covered on FEMA | N/A | State limitations and the question being beyond scope. |
 
 **Inputs and outputs:** Give an ordinary example and an unsuccessful example.
 *Ordinary example*: Takes in user query as input, returns response to query as output. The response should have source provenance, and be tailored to the user's persona(may omit this part)
@@ -425,7 +425,7 @@ Do not leave references to nonexistent images. -->
 **Source document**:
 ```
 
-document_id: fema-ida-programs-assistance
+doc_id: fema-ida-programs-assistance
 title: Programs and Assistance Approved for Hurricane Ida Survivors
 url: https://www.fema.gov/fact-sheet/programs-and-assistance-approved-hurricane-ida-survivors
 collection_date: 2026-11-19
@@ -472,8 +472,10 @@ Note: basing ownership on who gets the final say on specific piece of data, as d
 
 * Chunk where the doc_id associated doesn't exist. This is prevented at the collection and cleaning of data(corpus ingestion). During this phase I will ensure each chunk is associated with a doc id.
 * Top score below 0.4 but the LLM was called anyway. This is prevented by hardcoded application safeguard.
-* Duplicated chunk_id. This is prevented
+* Duplicated chunk_id. This is prevented during corpus ingestion.
 * Fabricated chunk IDs with response. This is detected during post LLM verification. The process would be if an LLM creates a claim, and cites a fabricated chunk id, nyem-flooding-c999, or cites a chunk id outside of current retrieved set, the code will check the ID against the top_k retrieved IDS. If there's a mismatch, the verification fails
+
+
 **Retention and deletion:** Explain how long data is needed and what deletion changes.
 * **Corpus and chunks**: kept for the whole semester and read-only while the prototype runs. If I plan to recollect a page(that may have been updated), I will simply add a new snapshot  with a new collection date, rather than overwrite what I currently have.
 * **Retrieved chunks and raw LLM answers**: Not saved and are lost on restart
@@ -521,7 +523,7 @@ IF any id in cited_ids is not in the retrieved candidates
         RETURN "Could not produce a verified answer."
 #6. Attach provennance(F1)
     FOR each id in cited_ids
-        doc = corpus store lookup: chunk_id -> doc_id -> document record
+        doc = corpus store lookup: (retrivered in this order: chunk_id -> doc_id -> document record)
         sources.add(doc.title, doc.url, doc.collection_date)
     log(status = "answered", cited_ids)
     RETURN answer text + sources
@@ -548,6 +550,8 @@ IF any id in cited_ids is not in the retrieved candidates
 
 **Overlapping activity:** Two users query at the same time. This is safe because each request/call to LLM  has its own separate variables. These variables only exist for the duration of that one call. The only shared mutable state is the log, which can be resolved with append only writes or basic lock. 
 
+
+Example of overlap activity:
 
 | Variable | Maya's call | Luis's call |
 |---|---|---|
@@ -598,7 +602,7 @@ The embedding model will turn every chunk and user question into a vector, to te
 
 
 
-## Smallest useful implementation path
+## Smallest useful implementation path (Old draft)
 1. Load small initial batch (2-3 documents) of static corpus split into chunks  with their own chunk_id, title, url, collection date.
 2. Connect query handler with retriever + scoring. low-score queries return the fixed limitation message immediately without calling the LLM.
 3. For above-threshold queries, pass labeled chunks to the LLM, require chunk_id citations, and map IDs back to stored title, url, and collection_date in application code
@@ -676,9 +680,11 @@ are not results. Link raw evidence. -->
 
 | Test and requirement | Setup and procedure | Expected result | Status and evidence |
 |---|---|---|---|
-| T1 normal operation | Replace | Replace | Planned until run |
-| T2 correctness rule | Replace | Replace | Planned until run |
-| T3 adverse scenario | Replace | Replace | Planned until run |
+| T1 normal operation | Load corpus. Run test question T1. Once with real LLm, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Planned until run |
+| T2 correctness rule | Replace real LLM with fake one that automatically fails | Should return generation_failed or out_of_scope for status value. | Planned until run |
+| T3 adverse scenario | Replace real LLM with LLM | Replace | Planned until run |
+
+**Baseline and comparison question(Draft):**  Compare RAG approach with keyword search approach with the same corpus files, and same test questions.
 
 **Baseline and comparison question:** Replace.
 
@@ -719,7 +725,16 @@ complete in Assignment 6. -->
 |---|---|---|
 | 11/10 | Scoping out inputs and outputs | Based on the proposed solution, this is the expected workflow |
 | 11/20 | Specified one user, being a general public user living in new York,  instead of the 3 stakeholders. Modified required behavior, specifically F2 as a result(Left out persona tailored responses).  Deferred four tier agentic architecture strictly for semester 2.  Added example test sets that can be used to test prototype. Specified example public documentation, and acceptable answers in test sets. | Based on grading feedback and assignment details| 
-| 11/26 | Completed test set for prototype testing. There are 10 distinct sources (note, some repeating organizations but different pages nonetheless). as well. | Expansion on grading feedback. Also, these test sets are good for determining the effectiveness of the prototype.
+| 11/26 | Completed test set for prototype testing. There are 10 distinct sources (note, some repeating organizations but different pages nonetheless). as well. | Expansion on grading feedback. Also, these test sets are good for determining the effectiveness of the prototype. |
+| 11/29 | Added data structure, what ownership looks like what data structure combinations would cause problems, and how deletion affects the prototype |  |
+| 11/29 | Added pseudocode assumption to section 7, what a normal sequence would look like and what a interuptted sequence would look like. Also included example of overlapping activity  |  |
+| 11/29 | Added open questions  |  |
+| 11/29 | Elaborated on failure scenarios and what would be affected in section 8. Added "threat model' to consider for possible misuse of prototype |  |
+| 11/29 | Revised section 9's smallest implementation |  |
+| 11/30 | Drafted section 10|  |
+| 11/30 | Added one last out of scope question to set of test questions |  |
+
+
 
 | Open question | Why it matters | Next action |
 |---|---|---|
