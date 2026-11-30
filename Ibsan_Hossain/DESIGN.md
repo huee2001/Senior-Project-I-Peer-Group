@@ -4,7 +4,7 @@
 **Course:** CSC 59866  
 **Selected project and option:** B2 - Reliable Data Exchange for Integrated Justice Records; generalized as a data-migration system  
 **Current assignment:** 4  
-**Assignment 4 presentation:** November 30, 2026, 6:30 p.m.  
+**Assignment 4 presentation:** November 30, 2026  
 **Last updated:** November 30, 2026  
 **Document status:** Assignment 4 draft - ready for review
 
