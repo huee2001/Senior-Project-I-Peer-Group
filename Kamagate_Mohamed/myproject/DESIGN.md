@@ -126,7 +126,7 @@ For the 6-week prototype, **New York residents in flood-prone areas** are the pr
 * User searches via search engine to find acceptable results
 * Directed to a page that hosts different external links that may not be tailored to that users needs
 * User individually read and interpret different pages to find best fit for them.
-* User may end up being lost in the noise with man external links and articles talking about the event
+* User may end up being lost in the noise with many external links and articles talking about the event
 * User stitches together gathered information and makes an actionable response
 * Alternative: User uses an LLM to query his/her question. LLM provides a confident summary but citations can't be verified or missing.
 
