@@ -123,6 +123,9 @@ For the 6-week prototype, **New York residents in flood-prone areas** are the pr
 * Alternative: User uses an LLM to query his/her question. LLM provides a confident summary but citations can't be verified or missing.
 
 **Observed Current Workflow (12/1):**
+New York resident searches up “What financial help can I apply for after hurricane Ida? And what documents do I need?” 
+
+
 * User searches via search engine to find acceptable results
 * Directed to a page that hosts different external links that may not be tailored to that users needs
 * User individually read and interpret different pages to find best fit for them.
