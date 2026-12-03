@@ -100,7 +100,7 @@ Added 3 new open questions.
 
 <!-- Revision notes mention specific user question, Name the data sources and cite evidence that the intended user has trouble finding or interpreting them -->
 **Current workflow(Revised 11/18):**
-* User[Queens tenant. General public. Disaster victim. Apartment flood due to hurricane Ida] - Disaster related search["What financial help can I apply for, and what documents do I need?"]
+* User[Queens tenant. General public. Disaster victim. Apartment flood due to hurricane Ida] - Disaster related search["What financial help can I apply for after hurricane Ida? And what documents do I need?"]
 * User wants to search up what financial help they can apply for and required documents needed for it. User starts with google search
 * [Difficulty 1] Results lead to general news article about the event, or generic pages such as nyc.gov that branch out into multiple external links to other sites that may help.
 * [Difficulty 2] User search leads to OpenFEMA, which hosts dense datasets. Yet user lacks the technical skills to extract the required info from the dataset. OpenFema mainly provides Api's and not PDFs a user can download
@@ -110,8 +110,7 @@ Added 3 new open questions.
 * User stitches together gathered information and makes an actionable descion.
 * Alternative: User uses an LLM to query his/her question. LLM provides a confident summary but citations can't be verified or missing.
 
-*Assumed current tasks*: User must search the archives separately and collect citations manually
-![Visual.](assets/FourTierAgentic.png)
+
 ## Concrete Example
 An emergency manager wants to know which neighborhoods were slowlest to recover and most impacted by past storms. The answer is spread across different archives. Structural damage data sits in an engineering collection, the  amount of aid received sits in a social-science collection. Each archives uses different terms and formats. Realistically she wouldn't be able to investigate all the possible sources, so she only relies on several sources. 
 
@@ -122,7 +121,7 @@ University of delaware DRC hosts oldest archive of ontologist related works. The
 https://udspace.udel.edu/communities/bdc76090-7084-449f-a272-f6c7bdff1a5f/search
 
 
-"68% of people who have experienced a disaster say they wish they had prepared differently."
+"68% of people who have experienced a disaster say they wish they had prepared differently." It's also noted that many people fail to prepare because they feel as if there isn't enough time. This project can cut down the required time to do research on these scattered sources and allow them to feel more confident 
 https://www.unitedway.org/preparedness-survey-2026-snapshot
 
 
@@ -136,7 +135,7 @@ https://www.preventionweb.net/news/increasing-national-resilience-through-open-d
 Implement a RAG system. It'll be more static, the ai agent would query a vector database regarding flooding information in new york instead 
 
 **Six-week contribution(Revised 11/18)**
-For one New York flood event such as Hurricane Ida, the prototype retrieves relevant passages from a fixed collection of about 10 or so public documents from sources like FEMA.gov and NYC Emergency management. OpenFEMA, FloodNEt, and NYC Open data datasets are out of scope for this version since they require api calls. The prototype should be able to answer questions such as "What financial assistance was available after Ida, and what documents did it require?", and the result criteria would be every result/response to a query  provides a title, URL, and a collection date that links back to the source it retrieved the info from. For out of scope questions, the result criteria should be the system returns a response mentioning its limitations and provide no misleading text. 
+For one New York flood event such as Hurricane Ida, the prototype retrieves relevant passages from a fixed collection of about 10  public documents from sources like FEMA.gov and NYC Emergency management. OpenFEMA, FloodNEt, and NYC Open data datasets are out of scope for this version since they require api calls. The prototype should be able to answer questions such as "What financial assistance was available after Ida, and what documents did it require?", and the result criteria would be every result/response to a query  provides a title, URL, and a collection date that links back to the source it retrieved the info from. For out of scope questions, the result criteria should be the system returns a response mentioning its limitations and provide no misleading text. 
 
 *Boundary*: Only dealing with static retrieval over fixed collection. No live api calls, no agent tiers for this scope. 
 
@@ -169,11 +168,10 @@ Do not leave references to nonexistent images. -->
 
 **Required test set needed before implementing test**
 1. Prepared queries. (i.e 1-2 queries that require accessing FEMA documentation, 1-2 queries pertaining to floods in small neighborhood/borough. in general place specific data. 1-2 cross domain queries such as one involving GIS skills, engineering, social science, etc. )
-
+2. Documents that answer the queries.
 **Pass criteria (work in progress)**
 1. Correctly cited sources that can be verified
-2. Persona-matched responses seem aaccurate
-3. Zero fabricated answers/halluncinations for out of scope query.
+2. Zero fabricated answers/halluncinations for out of scope query.
 
 
 *11/19 Revised test set and pass criteria*
@@ -197,6 +195,8 @@ Do not leave references to nonexistent images. -->
 **Inputs and outputs:** Give an ordinary example and an unsuccessful example.
 *Ordinary example*: Takes in user query as input, returns response to query as output. The response should have source provenance, and be tailored to the user's persona(may omit this part)
 *Unsuccessful example*: Takes in query as input,  returns an inaccurate response, no source provenance, or failed to respond in time
+
+
 **Assumptions:** Conditions you rely on and how to check them.
 
 *Assumption 1:* Public API's and open archives remain publically availiable. (e.g., NOAA weather telemetry and NYC Open Data catch-basin logs) Doesn't requrie authentication token(subject to change) or paywall to reach the HTTPS endpoints.
@@ -207,9 +207,24 @@ Do not leave references to nonexistent images. -->
 
 *Way to check assumption 2*: Can review API documentation to see if actively going through change, can look at unique URLS and see if there was a change (i.e /api/v2 /api/v3/ etc)
 
+**Revised Assumptions**
+
+*Assumption 1:* Public documents remain publicly available before and during corpus ingestion. 
+
+*Way to check assumption 1:* No script required. Can be checked manually. 
+
+*Assumption 2:* The text can be extracted cleanly. HTML pages and PDFs convert to readable text without large amounts of menu clutter or garbled characters.
+
+*Way to check assumption 2:* During corpus ingestion process, reach sample chunks and flag anyone that contains excessive boilerpoint.
+
+*Assumption 3:* A small embedding model separates relevant from irrelevant text well enough for a score cutoff.
+
+*Way to check assumption 3:* The feasibility experiment: record top scores for T1 to T13 and see which side of 0.4 they land on.
+ 
+
 **Constraints:** Limits on time, tools, data, and resources.
-* Constraint on quantity of data being used. For now, 4 or more sources should be sufficient. 
-* Hardwware constraints. Prototypep should be able to run on a decent laptop, shouldnt require high computation
+* Constraint on quantity of data being used. For now, 10 or so sources should be more than sufficient. 
+* Hardware constraints. Prototypep should be able to run on a decent laptop, shouldnt require high computation
 * Data constraint, only using free an availiable data archives 
 
 
