@@ -116,13 +116,19 @@ An emergency manager wants to know which neighborhoods were slowlest to recover 
 
 **Evidence:**   
 
+
+*Revised*
+United Way Worldwide and Verizon in 2026, conducted a national survey involving 3,000 adults age 18 or older in which only **15%** of the 3,000 participants reported feeling prepared for a natural disaster. Besides cost of preparing, the top barriers included **not knowing what to do or how to get started ( which made up about 28%)**, and **lack of time (making up to 25% of the reason why).** And it was noted that **about 39% of participants listed reported having accessible information on how to prepare as a top need.** This survey clearly demonstrates that a majority of individuals in the U.S. lack the confidence to prepare for a natural disasters in general. This project aims to solve this problem by knocking down the barriers by providing a friendly interface the general public can use to prepare for, and respond to these natural disasters by reducing the research time it may take and providing accurate, accessible information to the user. Respondents also ranked **local emergency services (49%)** and **government agencies (40%)** as their most trusted sources which this project includes in the knowledge base/corpus. 
+https://www.unitedway.org/preparedness-survey-2026-snapshot
+
+
 University of delaware DRC hosts oldest archive of ontologist related works. The information may complex and less suited for non-researchers who are looking for accurate and clear guidance.
 
 https://udspace.udel.edu/communities/bdc76090-7084-449f-a272-f6c7bdff1a5f/search
 
 
-"68% of people who have experienced a disaster say they wish they had prepared differently." It's also noted that many people fail to prepare because they feel as if there isn't enough time. This project can cut down the required time to do research on these scattered sources and allow them to feel more confident 
-https://www.unitedway.org/preparedness-survey-2026-snapshot
+
+
 
 
 Because agencies collect data in inconsistent ways and keep it locked in silos, it is tough to plan ahead, respond quickly, or help communities recover from disasters.
