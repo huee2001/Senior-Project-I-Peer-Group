@@ -3,7 +3,7 @@
 
 
 ## Problem and scope
-Disasters can take place any time. It's important to be prepared for, properly respond to, and recover from said disasters. The problem is disaster information is spread across many repositories , fragmented known as silos. These data silos often compliment each other or further elaborate on each other but alone they aren't as useful. The emergency responders, disaster scientist, and the general public affected by these disasters may not have the time to consolidate all these fragmented information. The general public especially may not have the means to these resources locked behind universities(i.e requiring a scholarly account/email.) or understand the jargon. The aim of this project is to democratize technology by providing a plain language query interface with real-time accurate information
+Disasters can take place at any time. It's important to be prepared for, properly respond to, and recover from said disasters. The problem is disaster information is spread across many repositories , fragmented known as silos. These data silos often compliment each other or further elaborate on each other but alone they aren't as useful. The emergency responders, disaster scientist, and the general public affected by these disasters may not have the time to consolidate all these fragmented information. The general public especially may not have the means to these resources locked behind universities(i.e requiring a scholarly account/email.) understand the jargon, or have enough time to consolidate all the sources. The aim of this project is to democratize technology by providing a plain language query interface with real-time accurate information
 
 
 For this project, my scope will be narrowed to disasters that primarily affects New York (i.e Floods, hurricane, heat waves).
@@ -48,6 +48,8 @@ Added 3 new open questions.
 
 *11/28*
 
+*12/1*
+Cleaned up first sections of design document. Clarified target group further, plan to remove redundancies, revised current workflow with an observable example, revised concrete example to match target, revised evidence of problem to specifically target New York Residents/General Public in New York/Under resourced communities. Also revised assumptions to better match current scopep of project. 
 
 
 ## Contents
@@ -68,16 +70,26 @@ Added 3 new open questions.
 
 
 
-*Potential Stakeholders*
+*Potential Stakeholders (Should remove for redundancy)*
 * Under-resourced communities
 * Disaster science researchers
 * Emergency Managers/First responders
 
+For the 6-week prototype, **New York residents in flood-prone areas** are the primary target user group (per the revised requirement F2 scope). Disaster researchers and emergency managers remain relevant secondary stakeholders whose cross-archive workflows are deferred to Semester II.
+
+| Stakeholders | Level of impact | Reasoning| 
+|---|---| ---|
+| **General Public & Under-Resourced NYC Residents** *(e.g., basement/ground-floor tenants, flood-zone households)* | High | Disasters affect them directly. These communities may be overlooked. Lack  access to resources that apply to them.
+| Disaster science researchers | Medium-high | Actively resource subject matter pertaining to disasters. Requires different domain knowledge to fully understand
+| Emergency Managers/First responders | Medium | Has a team to spread out the work require. 
+
+*Old* 
 | Stakeholders | Level of impact | Reasoning| 
 |---|---| ---|
 | General Public/Victims to disasters | High | Disasters affect them directly. These communities may be overlooked. Lack of access to resources that apply to them.
 | Disaster science researchers | Medium-high | Actively resource subject matter pertaining to disasters. Requires different domain knowledge to fully understand
 | Emergency Managers/First responders | Medium | Has a team to spread out the work require. 
+
 
 (1)*General Public/Victims to disasters* “broaden access for under-resourced communities,” 
 * Communities who are under-resourced include people in rural areas where much analysis arent done in there region, making GIS[^1] maps useless for them and not much documentation they can go off on. They can query the AI agents, asking for things like "What federal grants are available for repairing our specific type of bridge damage, and what documents do we need?" where the AI agent can fetch fema documents and make it easier to understand and interpret by the user.
@@ -98,7 +110,7 @@ Added 3 new open questions.
 * Uses search engine first. Sources provided may be too vague or loosely connected to user's query
 * Uses an LLM as an alternative, which falls victim to halluncinations. User may be skeptical of the results.
 
-<!-- Revision notes mention specific user question, Name the data sources and cite evidence that the intended user has trouble finding or interpreting them -->
+
 **Current workflow(Revised 11/18):**
 * User[Queens tenant. General public. Disaster victim. Apartment flood due to hurricane Ida] - Disaster related search["What financial help can I apply for after hurricane Ida? And what documents do I need?"]
 * User wants to search up what financial help they can apply for and required documents needed for it. User starts with google search
@@ -110,9 +122,20 @@ Added 3 new open questions.
 * User stitches together gathered information and makes an actionable descion.
 * Alternative: User uses an LLM to query his/her question. LLM provides a confident summary but citations can't be verified or missing.
 
+**Observed Current Workflow (12/1):**
+* User searches via search engine to find acceptable results
+* Directed to a page that hosts different external links that may not be tailored to that users needs
+* User individually read and interpret different pages to find best fit for them.
+* User may end up being lost in the noise with man external links and articles talking about the event
+* User stitches together gathered information and makes an actionable response
+* Alternative: User uses an LLM to query his/her question. LLM provides a confident summary but citations can't be verified or missing.
 
-## Concrete Example
+
+## Concrete Example (Old)
 An emergency manager wants to know which neighborhoods were slowlest to recover and most impacted by past storms. The answer is spread across different archives. Structural damage data sits in an engineering collection, the  amount of aid received sits in a social-science collection. Each archives uses different terms and formats. Realistically she wouldn't be able to investigate all the possible sources, so she only relies on several sources. 
+
+## Concrete Example (revised)
+A Queens tenant whose basement apartment flooded during Hurricane Ida needs to know what financial assistance is available, whether renters qualify, and what documents are required before the deadline. Today, that information is scattered across separate FEMA fact sheets, NYC Emergency Management guides, FloodHelpNY pages, and New York tenant rights resources. Each using different eligibility terminology. Using a standard search engine forces the tenant to manually cross-check multiple agency pages, while asking a general LLM risks halluncinations.
 
 **Evidence:**   
 
@@ -141,7 +164,7 @@ https://www.preventionweb.net/news/increasing-national-resilience-through-open-d
 Implement a RAG system. It'll be more static, the ai agent would query a vector database regarding flooding information in new york instead 
 
 **Six-week contribution(Revised 11/18)**
-For one New York flood event such as Hurricane Ida, the prototype retrieves relevant passages from a fixed collection of about 10  public documents from sources like FEMA.gov and NYC Emergency management. OpenFEMA, FloodNEt, and NYC Open data datasets are out of scope for this version since they require api calls. The prototype should be able to answer questions such as "What financial assistance was available after Ida, and what documents did it require?", and the result criteria would be every result/response to a query  provides a title, URL, and a collection date that links back to the source it retrieved the info from. For out of scope questions, the result criteria should be the system returns a response mentioning its limitations and provide no misleading text. 
+For one New York flood event such as Hurricane Ida, the prototype retrieves relevant passages from a fixed collection of about 10  public documents from sources like FEMA.gov and NYC Emergency management. OpenFEMA, FloodNEt, and NYC Open data datasets are out of scope for this version since they require live api calls. The prototype should be able to answer questions such as "What financial assistance was available after Ida, and what documents did it require?", and the result criteria would be every result/response to a query provides a title, URL, and a collection date that links back to the source it retrieved the info from. For out of scope questions, the result criteria should be the system returns a response mentioning its limitations and provide no misleading text. 
 
 *Boundary*: Only dealing with static retrieval over fixed collection. No live api calls, no agent tiers for this scope. 
 
