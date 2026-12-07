@@ -83,12 +83,7 @@ For the 6-week prototype, **New York residents in flood-prone areas** are the pr
 | Disaster science researchers | Medium-high | Actively resource subject matter pertaining to disasters. Requires different domain knowledge to fully understand
 | Emergency Managers/First responders | Medium | Has a team to spread out the work require. 
 
-*Old* 
-| Stakeholders | Level of impact | Reasoning| 
-|---|---| ---|
-| General Public/Victims to disasters | High | Disasters affect them directly. These communities may be overlooked. Lack of access to resources that apply to them.
-| Disaster science researchers | Medium-high | Actively resource subject matter pertaining to disasters. Requires different domain knowledge to fully understand
-| Emergency Managers/First responders | Medium | Has a team to spread out the work require. 
+
 
 
 (1)*General Public/Victims to disasters* “broaden access for under-resourced communities,” 
@@ -134,8 +129,7 @@ New York resident searches up “What financial help can I apply for after hurri
 * Alternative: User uses an LLM to query his/her question. LLM provides a confident summary but citations can't be verified or missing.
 
 
-## Concrete Example (Old)
-An emergency manager wants to know which neighborhoods were slowlest to recover and most impacted by past storms. The answer is spread across different archives. Structural damage data sits in an engineering collection, the  amount of aid received sits in a social-science collection. Each archives uses different terms and formats. Realistically she wouldn't be able to investigate all the possible sources, so she only relies on several sources. 
+
 
 ## Concrete Example (revised)
 A Queens tenant whose basement apartment flooded during Hurricane Ida needs to know what financial assistance is available, whether renters qualify, and what documents are required before the deadline. Today, that information is scattered across separate FEMA fact sheets, NYC Emergency Management guides, FloodHelpNY pages, and New York tenant rights resources. Each using different eligibility terminology. Using a standard search engine forces the tenant to manually cross-check multiple agency pages, while asking a general LLM risks halluncinations.
@@ -612,6 +606,7 @@ Using about 10 documents. Each document may require 30 or so chunks (depending o
 
 The embedding model will turn every chunk and user question into a vector, to test for similarity. Each vector has about 384 entries (based on a widely used small model, all-MiniLM-L6-v2). One comparison would be 384 multiplications. If the system compares all 300 chunks against 384, 300 * 384 would be 115,200. This cost is negligible as a decent laptop can perform thousands of simple operations in milliseconds. So LLM call will stil be the most costly 
 
+Note: Decided to go with BAAI/bge-base-en-v1.5 embedding model. Can substitute 384 dimensions with 768
 ## 8 Failures and security
 
 <!-- Assignment 4. Include three adverse scenarios and two misuse cases. -->
@@ -645,7 +640,9 @@ The embedding model will turn every chunk and user question into a vector, to te
 
 ## 9 Implementation and feasibility
 
-*Note*: The smallest useful implementation must pick one critical operation, follow it end to end, incorporate the 'smallest' or all components that are required for this design. **Minimum requirements here exclude a user interface, can exclude full 10 static documents, agent tiers, logging.** but includes corpus and hteir chunks wiwth metadata, retriever with 0.4 threshold,  LLM call, citation verification and lookup,  and one way tto ask the question(can be via command line) 
+<!-- *Note*: According to reading, the smallest useful implementation must pick one critical operation, follow it end to end, incorporate the 'smallest' or all components that are required for this design. -->
+
+**Minimum requirements here exclude a user interface, can exclude full 10 static documents, agent tiers, logging.** but includes corpus and hteir chunks wiwth metadata, retriever with 0.4 threshold,  LLM call, citation verification and lookup,  and one way tto ask the question(can be via command line) 
 
 
 
@@ -664,16 +661,16 @@ report implementation status in Assignments 5â€“6. -->
 
 *Excludes* Friendly user interface, full 10 document corpus, agent tiers, logging.
 
-1. Load small initial batch (2-3 documents of static corpus, split into chunks with own chunk_id and metadata.
-2. The query handler(coommand line prompt) sends the question to the retriever, which scores the chunks. If the top score is below the 0.4 threshold, return the fixed limitation message immediately, without calling the LLM.
-3. For above-threshold queries, build a prompt from the labeled top-K chunks and call the LLM, requiring chunk_id citations.
+1. Load small static corpus batch (currently 1 FAQ document, 28 chunks). Each chunk has a chunk_id and doc_id, and links to a document record holding the title, URL, and collection date. Embed chunks.
+2. The query handler(coommand line prompt) sends the question to the retriever, which scores the chunks. If the top score is below the 0.4 threshold, return the fixed limitation message immediately, without calling the LLM. Question(s) are embedded before scoring occurs.
+3. For above-threshold queries, build a prompt from the labeled top-3 chunks and call Gemini LLM with a 15 second timeout, requiring chunk_id citations.
 4. Verify the answer: reject it with generation_failed if it has no citations or cites an ID outside the retrieved set.
 5. If it passes, map each cited ID back to its stored title, URL, and collection date in application code, and print the answer with its sources.
 
 
 *Example(skip for time)* 
 ```text
-$ python ask.py "What housing help can I get after Ida?"
+$ python answer.py "What housing help can I get after Ida?"
 
 - program runs pipline(retrieve, score, etc.) Print results
 
@@ -691,28 +688,29 @@ This system only covers flood-related information for New York
 ```
 
 
-**Feasibility experiment:** Question, procedure, evidence, finding, design consequence.
+**Feasibility experiment:**
 
-**Question1** Is a 0.4 threshold cutoff score enough to determine whether or question is out of scope or in scope? 
+**Question** Is a 0.4 threshold cutoff score enough to determine whether or question is out of scope or in scope? 
 
-**Procedure1** Run test queries, t1-t11, record their scores
+**Procedure** Run test queries, t1-t11, record their scores
 
-**Evidence1:** A table of question, expected in/out of scope, top score, and which side of 0.4 it landed on. Essentially, checking the true answers(expected in/out scope) and the scores it landed on. All of the out of scope questions should have a maximum of 0.4 or lower score. 
+**Evidence:** A table of question, expected in/out of scope, top score, and which side of 0.4 it landed on. Essentially, checking the true answers(expected in/out scope) and the scores it landed on. All of the out of scope questions should have a maximum of 0.4 or lower score. 
 
-**Findings1** Not yet implemented experiement
+**Findings** Not yet implemented experiement
 
 **Design consequence1**: Affects the 0.4 threshold. May keep it, change the value by increasing or possibly decreasing depending on results. 
 
-**Current implementation:** Distinguish implemented, reused, simulated, blocked, and deferred.
+**Current implementation:** Simulated
 
 | Component | Status |
 |---|---|
 | Corpus ingestion | implemented/partial. Chunks size to be determined |
 | Retriever and threshold | reused | 
-| Verification and corpus look up | implemented/partial.  | 
+| Verification and corpus look up | implemented/partial.  |
+| embedding model (BAAI/bge-base-en-v1.5 ) | reused |
 | Google genai LLM | reused | 
 | Fake LLM function (testing) | implemented | 
-| Length/cap | deffered. until testing. |
+| Length/cap | deferred. until further testing. |
 | Agent tiers, live APIs, persona tailoring | deferred. semester II |
 
 
@@ -725,23 +723,36 @@ CI configured, not yet run
 <!-- Plan in Assignment 4; add observations in Assignments 5â€“6. Expected outcomes
 are not results. Link raw evidence. -->
 
-| Test and requirement | Setup and procedure | Expected result | Status and evidence |
+| Test and requirement | Setup and procedure | Expected result | Results |
 |---|---|---|---|
-| T1 normal operation | Load corpus. Run test question T1. Once with real LLm, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Planned until run |
+| T1 normal operation | Load corpus. Run test question T1. Once with real LLm, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Output was as expected  |
 | T2 correctness rule | Replace real LLM with fake one that automatically fails | Should return generation_failed or out_of_scope for status value. | Planned until run |
 | T3 adverse scenario | Replace real LLM with LLM | Replace | Planned until run |
 
 **Baseline and comparison question(Draft):**  Compare RAG approach with keyword search approach with the same corpus files, and same test questions.
 
-**Baseline and comparison question:** Replace.
+**Baseline and comparison question:** 
+keyword search over the same chunks (rank-bm25 acting as baseline). Compare LLM retrivial approach with keyword search with same corpus files, same test questions.  
+Question: does embedding retrieval with cosine similarity put the expected chunk in the top 3 more often than keyword search, on the same questions?
 
 **Workload and environment:** Inputs, counts, timing, overlap, versions, machine, and reset.
 
-**Measurements:** Units and populations, including unsuccessful operations.
+*Inputs:* 3 Test questions(one out of scope, two in scope) that can be answered with current static corpus. 
+correctness measured once per question.
 
-**Actual results:** Explain what happened and what the evidence supports.
+Environment: Python 3.10 or newer, sentence transformer, model bge-base-en-v1.5, google-genai
 
-**Limits and next test:** State remaining uncertainty.
+**Measurements:**
+| Measure | Unit and population |
+|---|---|
+| Start-up time | Seconds to import libraries and load the embedding model and corpus, once per process. |
+| Per-question time | Seconds from question to returned result with the model already loaded, split into retrieval and the Gemini call. |
+| Q1 check |  per-question runs at or under 5 s, out of all runs. |
+
+**Actual results:** A single `python answer.py` run took about 30 s end to end, mostly start-up(imorting libraries, corpus ingestion,  using embedding model etc.) I received a warning about requiring a huggingface account for downloads, using the moddel anonymously may ha ve contributed to runtime. 
+
+**Next steps**
+Corpus ingestion involves the most manual work due to having to inspect the page and parse it for chunk use. Next step is to incorporate more documents to broaded the amount of questions I'll be able to test. 
 
 ## 11 Operation maintenance and future work
 
@@ -780,6 +791,7 @@ complete in Assignment 6. -->
 | 11/29 | Revised section 9's smallest implementation |  |
 | 11/30 | Drafted section 10|  |
 | 11/30 | Added one last out of scope question to set of test questions |  |
+| 12/7 | Included observ ations bbased on the prototype I ran, revised section 9 | 
 
 
 
