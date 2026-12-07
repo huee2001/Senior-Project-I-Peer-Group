@@ -1,0 +1,82 @@
+[
+  {
+    "record_id": "H001",
+    "event_name": "Hurricane Sandy",
+    "title": "Hurricane Sandy Research Report: New York Impacts",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h001",
+    "date": "2013-01-15"
+  },
+  {
+    "record_id": "H002",
+    "event_name": "Hurricane Sandy",
+    "title": "Hurricane Sandy Research Report: Recovery",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h002",
+    "date": "2013-02-12"
+  },
+  {
+    "record_id": "H003",
+    "event_name": "Hurricane Sandy",
+    "title": "Hurricane Sandy Research Report: Infrastructure",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h003",
+    "date": "2013-03-04"
+  },
+  {
+    "record_id": "H004",
+    "event_name": "Hurricane Katrina",
+    "title": "Hurricane Katrina Research Report",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h004",
+    "date": "2006-01-18"
+  },
+  {
+    "record_id": "H005",
+    "event_name": "Hurricane Katrina",
+    "title": "Hurricane Katrina Recovery Study",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h005",
+    "date": "2006-02-10"
+  },
+  {
+    "record_id": "H006",
+    "event_name": "Hurricane Harvey",
+    "title": "Hurricane Harvey Research Report",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h006",
+    "date": "2018-01-09"
+  },
+  {
+    "record_id": "H007",
+    "event_name": "Hurricane Ian",
+    "title": "Hurricane Ian Research Report",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h007",
+    "date": "2023-01-11"
+  },
+  {
+    "record_id": "H008",
+    "event_name": "Camp Fire",
+    "title": "Camp Fire Community Research Report",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h008",
+    "date": "2019-01-20"
+  },
+  {
+    "record_id": "H009",
+    "event_name": "Camp Fire",
+    "title": "Camp Fire Recovery Study",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h009",
+    "date": "2019-02-16"
+  },
+  {
+    "record_id": "H010",
+    "event_name": "Northridge earthquake",
+    "title": "Northridge Earthquake Research Report",
+    "source_id": "NHC",
+    "url": "https://example.org/fixture/nhc/h010",
+    "date": "1994-06-01"
+  }
+]
