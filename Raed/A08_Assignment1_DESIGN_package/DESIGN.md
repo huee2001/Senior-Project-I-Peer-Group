@@ -1,3 +1,4 @@
+
 # Plain-Language Disaster Archive Search Design
 
 **Author:** Raed Jaber  
@@ -5,12 +6,12 @@
 **Project:** A08 — Discovery Across Independent Research Data Repositories  
 **Narrowed project:** Plain-Language Search Across Disaster Data Archives  
 **Based on:** NSF Project 10, Award 2609535  
-**Current assignment:** Assignment 4 — Data, Algorithms, Failures, and Test Planning  
-**Last updated:** November 30, 2026  
+**Current assignment:** Assignment 5 — Working Path and Initial Evidence  
+**Last updated:** December 7, 2026  
 
 ## Progress note
 
-For Assignment 4, I expanded the design from architecture into concrete data, algorithms, failure behavior, and planned tests. I defined the records used by `search_event`, including request, disaster record, source result, and final response structures. I also clarified the difference between zero matches and an unavailable source, added source ownership and uniqueness rules, and defined `source_id + record_id` as the record identity used to preserve source attribution. The search algorithm now describes normal, interrupted, duplicate, and overlapping-request behavior. I added adverse scenarios, misuse cases, a planned timeout demonstration, and test specifications with expected outcomes written before execution. Earlier feedback was incorporated by defining useful result fields, ambiguous and unsupported input behavior, a fixed fixture corpus, and a proposed timeout. The main unresolved issue is how closely controlled fixtures will represent real disaster-data sources.
+For Assignment 5, I connected the rule-based event interpreter to three local JSON sources and created a working command-line search. I ran a normal Hurricane Sandy search and received all ten expected records. I then delayed FEMA by 700 ms and received seven records from the other two sources, with FEMA correctly marked unavailable. My benchmark returned correct outcomes for all 20 normal and 20 adverse questions. I also ran two automated tests locally and configured GitHub Actions. The first CI run failed because the working directory did not match my repository structure; correcting the path produced a passing run. I added reproducible run instructions and reconciled the design with the implementation. The browser interface, live archive connections, strict timeout handling and additional boundary tests remain unfinished.
 
 ## Contents
 
@@ -145,7 +146,7 @@ The following requirements describe the proposed behavior of the six-week protot
 | **C1** | Every displayed result must keep the correct source attribution. An unavailable source must not be presented as successfully searched. | Seed each source with identifiable records and compare displayed labels and statuses with the controlled input. |
 | **Q1** | **Proposed target:** At least 19 of 20 supported queries should produce a final displayed result or defined no-match outcome within **2 seconds** on the documented local setup when all configured sources are available. | Run 20 fixed supported queries and measure elapsed time from `search_event` submission to final response. |
 
-Q1 is still a **proposed target** and has not yet been measured for the complete end-to-end search path.
+Q1 remains the intended end-to-end target. Assignment 5 met its numerical target for the local `search_event` measurement (20/20 correct within 2 seconds); browser rendering and real archive access have not been measured. See Section 10.6.
 
 ### 2.2 Ordinary example
 
@@ -217,13 +218,15 @@ The unavailable source must not be shown as `0 matches`.
 | No event name | `unsupported_input` |
 | Unknown event | `unsupported_event` |
 
-Example alias under consideration:
+Implemented alias in Assignment 5:
 
 ```text
 Superstorm Sandy -> Hurricane Sandy
 ```
 
 ---
+
+**Assignment 5 boundary update:** The six configured canonical event names and the alias `Superstorm Sandy` are listed in Section 9.2. Bare names such as `Sandy` and `Katrina` are not configured aliases. Unknown-hurricane classification is not reliable in this revision; see Sections 5 and 10.
 
 ## 3 Alternatives and selected solution
 
@@ -306,9 +309,9 @@ This supports the bounded use case, not arbitrary natural language.
 flowchart LR
     U[Disaster Researcher]
     S[Plain-Language Disaster Search Prototype]
-    A[Disaster Source A]
-    B[Disaster Source B]
-    C[Disaster Source C]
+    A[NOAA synthetic fixture]
+    B[FEMA synthetic fixture]
+    C[NHC synthetic fixture]
 
     U -->|Event-focused question| S
     S -->|Search request| A
@@ -326,14 +329,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    UI[Web Search Interface]
-    H[Search Handler]
-    Q[Query Interpreter]
-    SC[Source Coordinator]
+    UI[CLI main and renderer]
+    H[search_event]
+    Q[identify_event]
+    SC[ThreadPoolExecutor coordinator]
     A[NOAA Adapter]
     B[FEMA Adapter]
     C[NHC Adapter]
-    N[Result Normalizer and Aggregator]
+    N[Validation and aggregation]
     CFG[(Known Events and Source Configuration)]
     DA[(NOAA Fixture Data)]
     DB[(FEMA Fixture Data)]
@@ -360,11 +363,11 @@ flowchart LR
 
 ### 4.3 Responsibilities
 
-- **Web Search Interface:** accepts the question and displays the outcome.
+- **Command-line interface:** `main()` accepts the question and options; `print_human_readable()` or JSON output displays the response. Web UI remains planned.
 - **Search Handler:** coordinates one complete request.
 - **Query Interpreter:** identifies one supported disaster event.
 - **Source Coordinator:** sends the event to each configured adapter.
-- **Source Adapter:** searches one source and preserves its identity.
+- **Source Adapter:** the shared `search_source` and `load_records` functions use separate source IDs and files. Dedicated real-source adapters are deferred.
 - **Result Normalizer and Aggregator:** validates, normalizes, deduplicates, combines, and records source status.
 
 ### 4.4 Saved state
@@ -375,11 +378,11 @@ Temporary state includes request ID, interpreted event, source results, combined
 
 ### 4.5 Where parts run
 
-The initial interface, search service, and fixtures can run on the same development computer.
+All current components run in one Python process on the development computer. A thread pool submits three source searches; there is no network service or browser interface.
 
 ### 4.6 Build, reuse, and simulate
 
-**Build:** interface, query interpreter, handler, coordinator, adapters, normalization, aggregation, and failure behavior.
+**Built:** CLI, query interpreter, handler, coordinator, shared fixture adapter, source-label validation, aggregation, and selected timeout behavior. Full normalization/schema validation and browser UI are deferred.
 
 **Reuse:** Python, standard libraries, JSON.
 
@@ -393,8 +396,8 @@ The initial interface, search service, and fixtures can run on the same developm
 
 | Component | Responsibility | Input | Output |
 | :--- | :--- | :--- | :--- |
-| Web Search Interface | Accept question and display outcome | User text | Search request and rendered response |
-| Search Handler | Coordinate search | `SearchRequest` | `SearchResponse` |
+| Command-line interface | Accept question and display outcome | CLI arguments | Text or JSON response |
+| Search Handler | Coordinate search | Query string and optional delay arguments | Response dictionary |
 | Query Interpreter | Identify supported event | Query + config | Canonical event or input error |
 | Source Coordinator | Search all configured sources | Event | `SourceResult` values |
 | Source Adapter | Search one source | Event | `SourceResult` |
@@ -405,32 +408,26 @@ The initial interface, search service, and fixtures can run on the same developm
 
 **Linked requirements:** F1, F2, F3, F4, C1.
 
-Input:
+Implemented function: `search_event(query, slow_source=None, delay_ms=700)`. The handler generates a millisecond timestamp request ID internally. The planned `SearchRequest` object is not a separate implemented type. A successful interpretation returns a dictionary with `status`, `request_id`, `event_name`, `results`, `source_results`, `partial`, `rejected_records`, and `message`. Input errors return only `request_id`, `status`, and `message`.
 
-```json
-{
-  "request_id": "REQ-001",
-  "query": "What information is available about Hurricane Sandy?"
-}
-```
+| Condition | Intended result | Assignment 5 implementation |
+| --- | --- | --- |
+| Empty question | `invalid_input` | Implemented; boundary test pending |
+| No supported event | `unsupported_input` | Implemented; full path boundary test pending |
+| Unknown event | `unsupported_event` | Regex escaping defect; may return `unsupported_input` |
+| Two supported event names | `ambiguous_input` | Implemented; boundary test pending |
+| Valid event, no records | `no_results` | No distinct status yet; currently `ok` with empty results if all respond |
+| One source delayed | Partial response | Implemented and observed |
+| All sources unavailable | `search_unavailable` | Not implemented as distinct status; CLI can inject only one delayed source |
+| Missing or invalid fixture | Unavailable source without losing other results | Not implemented; exception can escape |
 
-Defined outcomes include:
-
-| Condition | Result |
-| :--- | :--- |
-| Empty question | `invalid_input` |
-| No supported event | `unsupported_input` |
-| Unknown event | `unsupported_event` |
-| More than one supported event | `ambiguous_input` |
-| Valid event, no records | `no_results` |
-| One source unavailable | Partial response |
-| All sources unavailable | `search_unavailable` |
+The timeout is a 0.5-second wait applied when collecting each future, not a strict deadline measured from submission. The CLI text output shows titles, source/record IDs and dates; `--json` includes the placeholder URLs. The future browser interface should expose all useful result fields.
 
 ---
 
 ## 6 Data structure design
 
-The prototype uses four main record types:
+The design uses four logical record types. The current code uses strings and Python dictionaries rather than separate classes:
 
 1. `SearchRequest`
 2. `DisasterRecord`
@@ -519,6 +516,8 @@ Unavailable:
 | `partial` | boolean | Yes |
 | `message` | string or null | No |
 
+The implemented response also contains `status` (string) and `rejected_records` (integer on successful interpretation). Error responses omit the remaining fields. Timestamp IDs may collide under simultaneous requests; uniqueness is not established.
+
 ### 6.6 Relationships
 
 ```text
@@ -536,7 +535,7 @@ DisasterRecord
 
 ### 6.7 Ownership and persistence
 
-Original source records remain owned by their source.
+Real archive records would remain owned by their sources. Current records are locally authored synthetic fixtures with simulated source labels, not actual records from those organizations.
 
 The prototype may persist configuration, fixtures, and test data, but does not need to persist user questions or completed responses.
 
@@ -551,89 +550,62 @@ The prototype may persist configuration, fixtures, and test data, but does not n
 7. Unavailable means `match_count = null`.
 8. Unavailable is not zero matches.
 9. `partial = true` when at least one source is unavailable.
-10. A duplicate `source_id + record_id` appears at most once.
+10. A duplicate `source_id + record_id` appears at most once in the combined result list.
+
+Current limits: the nested `source_results` preserve raw fixture matches and counts before validation/deduplication. Empty title or event fields are not comprehensively validated. These rules are design targets where not yet enforced; fix the nested counts and validate schemas before using untrusted data.
 
 ---
 
 ## 7 Algorithm design and execution
 
-### 7.1 Main pseudocode
+### 7.1 Main pseudocode (implemented path)
 
 ```text
-FUNCTION search_event(request):
-
-    IF request.query is empty:
-        RETURN invalid_input
-
-    interpretation = identify_event(request.query)
-
-    IF interpretation contains more than one supported event:
-        RETURN ambiguous_input
-
-    IF interpretation is unsupported:
-        RETURN unsupported_input or unsupported_event
-
+FUNCTION search_event(query, slow_source, delay_ms):
+    request_id = timestamp in milliseconds
+    IF query is empty: RETURN invalid_input
+    interpretation = identify_event(query)
+    IF interpretation is not ok: RETURN input error
     event = interpretation.event
-    source_results = empty list
-
-    FOR each configured source:
-        result = search_source_with_timeout(source, event)
-        ADD result to source_results
-
+    SUBMIT one search_source task per configured source to thread pool
+    FOR each future in source configuration order:
+        TRY collect result with a 500 ms wait timeout
+        ON timeout: append unavailable result with null count
+        OTHERWISE append returned result
+    shutdown executor without waiting for running tasks
     combined_records = empty list
-    seen_record_keys = empty set
-
-    FOR each source_result in source_results:
-
-        IF source_result.status = available:
-
-            FOR each record in source_result.records:
-
-                IF record.source_id != source_result.source_id:
-                    REJECT record
-                    CONTINUE
-
-                key = record.source_id + ":" + record.record_id
-
-                IF key is not in seen_record_keys:
-                    ADD record to combined_records
-                    ADD key to seen_record_keys
-
-    partial = FALSE
-
-    FOR each source_result in source_results:
-        IF source_result.status = unavailable:
-            partial = TRUE
-
-    RETURN SearchResponse
+    seen_keys = empty set
+    rejected_records = 0
+    FOR each available source result:
+        FOR each matching record:
+            IF record.source_id differs from source result.source_id:
+                increment rejected_records; CONTINUE
+            key = source_id + ':' + record_id
+            IF key not seen: add record and key
+    partial = any source unavailable
+    RETURN dictionary with records, source statuses, partial flag and message
 ```
+
+The event interpreter normalizes case and whitespace, checks configured names and aliases using substring matching, and rejects multiple recognized canonical events. Unknown-event classification needs correction (Section 5.2).
 
 ### 7.2 Source search
 
 ```text
-FUNCTION search_source_with_timeout(source, event):
-
-    START source search
-
-    WAIT until source responds
-    OR configured timeout is reached
-
-    IF source responds:
-        normalize records
-        RETURN available SourceResult
-
-    ELSE:
-        RETURN unavailable SourceResult
+FUNCTION search_source(source_id, event, simulated_delay_ms):
+    IF delay > 0: sleep for configured delay
+    READ source-specific JSON file
+    SELECT records whose event_name equals event
+    RETURN available SourceResult with matches and count
 ```
 
-The current proposed local timeout is **500 ms** and remains provisional.
+The coordinator handles a future timeout, not the adapter. The current wait limit is 500 ms; the benchmark uses a 700 ms artificial delay for FEMA. Workers may continue after a timed-out response returns, but their late results are not appended to that response. A strict per-source deadline and exception handling are future corrections.
 
 ### 7.3 Normal sequence
 
 ```mermaid
 sequenceDiagram
     actor R as Researcher
-    participant UI as Web Interface
+    participant UI as CLI
     participant H as Search Handler
     participant Q as Query Interpreter
     participant SC as Source Coordinator
@@ -643,7 +615,7 @@ sequenceDiagram
     participant N as Aggregator
 
     R->>UI: Hurricane Sandy question
-    UI->>H: SearchRequest
+    UI->>H: Query and delay options
     H->>Q: Interpret query
     Q-->>H: Hurricane Sandy
     H->>SC: Search Hurricane Sandy
@@ -663,7 +635,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor R as Researcher
-    participant UI as Web Interface
+    participant UI as CLI
     participant H as Search Handler
     participant Q as Query Interpreter
     participant SC as Source Coordinator
@@ -673,7 +645,7 @@ sequenceDiagram
     participant N as Aggregator
 
     R->>UI: Hurricane Sandy question
-    UI->>H: SearchRequest
+    UI->>H: Query and delay options
     H->>Q: Interpret query
     Q-->>H: Hurricane Sandy
     H->>SC: Search Hurricane Sandy
@@ -696,7 +668,7 @@ Repeated `NOAA:001` is a duplicate and appears once.
 
 Timed-out sources are not retried indefinitely during the same request. A later request may try them again.
 
-Separate `request_id` values keep overlapping requests separated.
+Each call creates its own futures, list and seen-key set; no response history is saved. Request IDs use millisecond timestamps and can collide; overlapping requests have not been tested. A late task is not used to mutate the returned response. A later independent call can retry the source.
 
 ### 7.6 Protecting C1
 
@@ -735,7 +707,7 @@ None of the configured sources could be searched.
 Please try again later.
 ```
 
-The system does not claim zero results.
+The intended system must not claim zero results. This distinct all-unavailable outcome is still unimplemented and untested.
 
 ### 8.3 Wrong source attribution
 
@@ -780,7 +752,7 @@ Please select one disaster event to search.
 
 ### 8.7 Selected adverse demonstration
 
-For Assignment 5, FEMA will be intentionally delayed beyond the configured timeout.
+In Assignment 5, FEMA was intentionally delayed by 700 ms beyond the configured 500 ms wait.
 
 Expected:
 
@@ -791,232 +763,233 @@ NHC -> available
 partial = true
 ```
 
-Actual evidence is not yet available.
+Observed in Assignment 5: 7 expected records, FEMA unavailable, partial=true; see T3 and the raw evidence.
 
 ### 8.8 Security boundary
 
-The prototype uses public/controlled data and does not require accounts or private disaster records. It still validates input, protects source attribution, keeps the configured source set under system control, and avoids unnecessary internal-error exposure.
+The prototype uses synthetic controlled data and does not require accounts or private disaster records. Source paths are selected from fixed configuration, not user input. Valuable assets are correct provenance and unchanged fixture files. The combined list checks source IDs, but malformed input/data, missing files and exception exposure are not fully handled. Authentication, untrusted external data, and production security remain excluded. The selected timeout leaves fixtures unchanged, as observed by automated hash checks.
 
 ---
 
 ## 9 Implementation and feasibility
 
-### 9.1 Smallest implementation path
+### 9.1 Working end-to-end path
+
+The walking skeleton is a Python CLI, not the planned web interface. A researcher enters a question; `main` calls `search_event`, which invokes `identify_event`, submits three `search_source` calls, reads the independent JSON files, validates source attribution, deduplicates the combined list, and returns the response to the text or JSON renderer. The selected timeout returns other source results rather than dropping the whole search. The JSON fixtures are read-only; no search history is saved.
 
 ```text
-Researcher enters question
-        ↓
-Query Interpreter identifies event
-        ↓
-Source Coordinator searches 3 controlled sources
-        ↓
-Adapters return records/status
-        ↓
-Normalizer/Aggregator validates and combines
-        ↓
-Web Interface displays results/status
+CLI -> identify_event -> threaded source search -> JSON fixtures
+    <- response renderer <- combined records and statuses
 ```
 
-### 9.2 Initial source set and corpus
+### 9.2 Fixed corpus and supported events
 
-```text
-NOAA
-FEMA
-NHC
+Three synthetic source files, 10 records per source, 30 records total. These are not live or historical archive records; URLs use example.org, dates are illustrative, and actual archive collection/freshness is not measured.
+
+| Event | NOAA IDs | FEMA IDs | NHC IDs |
+| --- | --- | --- | --- |
+| Hurricane Sandy | N001–N004 | F001–F003 | H001–H003 |
+| Hurricane Katrina | N005–N006 | F004–F005 | H004–H005 |
+| Hurricane Harvey | N007 | F006–F007 | H006 |
+| Hurricane Ian | N008 | F008 | H007 |
+| Camp Fire | N009 | F009 | H008–H009 |
+| Northridge earthquake | N010 | F010 | H010 |
+
+The additional configured alias is `Superstorm Sandy` -> `Hurricane Sandy`. The fixture version used on December 7, 2026 is identified by the SHA-256 hashes in Section 10. All six events have matches. The earlier illustrative FEMA count of two Sandy records was replaced by three when the fixed corpus and expected IDs were specified before running the tests.
+
+### 9.3 Reproduction
+
+From this A08 package, open `design 5 codes/` as the working directory. Use Python 3.10+ (observed on 3.14.7); no external packages, accounts or API keys are needed.
+
+```powershell
+python disaster_search.py "What information is available about Hurricane Sandy?"
+python disaster_search.py "What information is available about Hurricane Sandy?" --slow-source FEMA --delay-ms 700
+python -m unittest -v test_disaster_search
+python benchmark_search.py
 ```
 
-Planned corpus:
+[README run instructions](design%205%20codes/README.md) | [Implementation](design%205%20codes/disaster_search.py) | [Automated tests](design%205%20codes/test_disaster_search.py) | [Benchmark](design%205%20codes/benchmark_search.py)
 
-```text
-10 NOAA records
-10 FEMA records
-10 NHC records
-30 total
-```
+### 9.4 Earlier feasibility evidence
 
-### 9.3 Implementation order
+Design 3: 12/12 supported extraction cases and 3/3 unsupported questions were handled correctly in the earlier parser-only experiment. This was not a full search test or a measured comparison with spaCy.
 
-1. Finalize supported events and aliases.
-2. Create three JSON fixture files.
-3. Create one adapter per source.
-4. Add source-result validation.
-5. Add normalization and aggregation.
-6. Connect through `search_event`.
-7. Add simple interface.
-8. Add timeout behavior.
-9. Run planned tests.
+[Feasibility output](evidence/feasibility-rule-based.txt) | [Feasibility script](feasibility_rule_based.py)
 
-### 9.4 Existing feasibility evidence
-
-Observed:
-
-```text
-Supported questions correct: 12/12
-Unsupported questions correctly rejected: 3/3
-```
-
-Raw evidence:
-
-[Rule-based feasibility test output](evidence/feasibility-rule-based.txt)
-
-Script:
-
-[`feasibility_rule_based.py`](feasibility_rule_based.py)
-
-This supports the parser choice only.
-
-### 9.5 Current implementation status
+### 9.5 Implementation status
 
 | Part | Status |
-| :--- | :--- |
-| Rule-based extractor | Implemented and observed |
-| Event configuration | Partially defined |
-| Fixed 30-record fixture | Planned |
-| NOAA adapter | Planned |
-| FEMA adapter | Planned |
-| NHC adapter | Planned |
-| Normalization | Planned |
-| Aggregation | Planned |
-| Duplicate handling | Designed |
-| Timeout handling | Designed, not validated |
-| Web interface | Planned |
-| Full search path | Planned |
-| Q1 measurement | Planned |
-| Adverse demonstration | Planned for Assignment 5 |
+| --- | --- |
+| Rule-based interpreter, CLI, search handler | Built; normal workload observed |
+| Source access | Built shared adapter functions with three configured fixture files |
+| Source validation and combined deduplication | Built; normal and timeout attribution observed; injected fault tests pending |
+| Python standard library | Reused: argparse, json, pathlib, concurrent.futures, time, re, unittest |
+| Archive data and delayed FEMA response | Simulated, not live |
+| Browser, live adapters, full schema validation, stronger timeout, unique request IDs | Incomplete/deferred |
+| External archive access and researcher validation | Not demonstrated; no verified real API contracts or user walkthrough yet |
+| Automated tests and CI | Local 2/2 passed; GitHub Actions passed after directory correction |
+
+### 9.6 Continuous integration
+
+Workflow: [raed-design5-ci.yml](../../.github/workflows/raed-design5-ci.yml), located at the shared repository root. It checks out the repository, sets up Python 3.14 on Ubuntu, and executes `python -m unittest -v test_disaster_search` from `Raed/A08_Assignment1_DESIGN_package/design 5 codes`.
+
+- Initial run failed with `ModuleNotFoundError: No module named 'test_disaster_search'` because the working directory was set to the parent A08 package. The first failed run is [recorded here](https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/runs/47896109714).
+- I corrected the YAML working directory to include the `design 5 codes` subfolder and the subsequent run passed on December 7, 2026. This was a configuration correction, not a Python algorithm change.
+- [Workflow run history](https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/workflows/raed-design5-ci.yml). The exact successful run URL/commit and screenshot should be retained with the submission; the successful run was reported by me but its individual log/run ID is not recorded here.
+- The initial run also reported a Node.js deprecation warning for the action versions. It was not the cause of the module import failure; update action versions during maintenance after verifying compatibility.
 
 ---
 
 ## 10 Testing and verification
 
-The tests below are **planned** unless labeled observed.
+### 10.1 Setup and tested revision
 
-### 10.1 Fixed test environment
-
-Planned:
+Tests were run on December 7, 2026, using Windows 11 (10.0.26200), Python 3.14.7, 12 logical CPUs, three JSON files and 30 synthetic records. The expected record identities are fixed in the automated and benchmark scripts. The tested revision is identified by these file SHA-256 hashes from the benchmark rather than an unverified Git commit:
 
 ```text
-3 controlled sources
-10 records per source
-30 records total
+disaster_search.py eac6743543a31303f98bb732d5ef0900229b5641c13e4daea725219f26e2ff73
+benchmark_search.py 608d72f2d430f61030e9c92397afbb6756a9b9921c28e2daf83ebf39521234bc
+data/noaa_records.json 05f3dd1762da5048efc39ee5cfb5ee563c1072c766ba6ff4b804d0954dbd3f8e
+data/fema_records.json ea3d2baccb51a5f1c76aaa1254edeb4ae87359777348efbc7d9c1c89018ca71d
+data/nhc_records.json 5c8d934960698e0bc092eb2519c1ca16d67058de467a86d32c3129134375ced2
 ```
 
-Expected matching IDs will be manually labeled before testing.
+### 10.2 T1 — Normal Hurricane Sandy search (observed PASS)
 
-### 10.2 T1 — Normal Hurricane Sandy search
+**Requirements:** F1, F2, F3, C1.
 
-**Requirements:** F1, F2, F3.
+Setup: all sources available, no injected delay.
 
-**Input**
+Input: `What information is available about Hurricane Sandy?`.
 
-```text
-What information is available about Hurricane Sandy?
-```
+Run the normal CLI command; compare source counts, IDs, interpreted event and partial flag to the fixed expected values.
 
-**Expected**
+| Check | Expected | Observed |
+| --- | --- | --- |
+| Event | Hurricane Sandy | Hurricane Sandy |
+| NOAA | N001–N004 (4) | 4 correct IDs |
+| FEMA | F001–F003 (3) | 3 correct IDs |
+| NHC | H001–H003 (3) | 3 correct IDs |
+| Combined | 10 records | 10 records |
+| Partial | false | false |
 
-- identify Hurricane Sandy,
-- search all three sources,
-- return expected Sandy records,
-- exclude nonmatching records,
-- preserve source IDs,
-- `partial = false`.
+First observed elapsed time: 158.17 ms (search call only). The evidence file was saved on a subsequent run, so its timing may differ. Automated CLI test checks full JSON response, exact IDs and unchanged fixture hashes.
 
-### 10.3 T2 — C1 attribution and duplicate handling
+[Raw normal test](design%205%20codes/evidence/normal-test.txt).
 
-**Setup**
+### 10.3 T2 — C1 attribution and duplicate handling (partially verified)
 
-```text
-NOAA:001
-FEMA:001
-```
+Expected: a repeated record key appears once in the combined list; a wrong-source record is rejected rather than relabeled; records sharing IDs across different sources remain separate.
 
-Both remain separate.
+The normal/adverse tests and benchmark confirmed exact source-labeled IDs, no unexpected duplicates in the clean fixtures and correct source statuses.
 
-Repeated `NOAA:001` appears once.
+The code has combined-list source validation and deduplication, but no separate deliberately corrupted fixture, repeated-ID or cross-source collision test was run.
 
-A record whose `source_id` does not match its containing `SourceResult` is rejected.
+Next: create temporary fixture copies with these conditions, assert combined IDs, rejection count and validated source counts, and verify the original hashes stay unchanged. Full T2 remains pending.
 
-### 10.4 T3 — One source unavailable
+### 10.4 T3 — One source unavailable (observed PASS)
 
-**Requirements:** F4 and C1.
+**Requirements:** F4, C1.
 
-**Setup**
+Same query and corpus as T1. Inject a 700 ms FEMA delay with `--slow-source FEMA --delay-ms 700`; the wait timeout is 500 ms. Compare the returned IDs and availability status.
 
-```text
-NOAA -> responds
-FEMA -> delayed beyond timeout
-NHC -> responds
-```
+| Check | Expected | Observed |
+| --- | --- | --- |
+| NOAA | N001–N004 (4) | 4 correct IDs |
+| FEMA | Unavailable; count null | Unavailable; JSON null verified by test |
+| NHC | H001–H003 (3) | 3 correct IDs |
+| Combined | 7 records | 7 records |
+| Partial | true, identifies FEMA | true, identifies FEMA |
 
-**Expected**
+Observed elapsed time: 513.54 ms.
 
-```text
-NOAA: available
-FEMA: unavailable
-NHC: available
-partial = true
-```
+Caller message: `Results are partial because FEMA was unavailable.`
 
-FEMA must not be shown as zero matches.
+Automated test checked unchanged fixtures.
 
-### 10.5 T4 — Input boundaries
+[Raw adverse test](design%205%20codes/evidence/adverse-test.txt).
 
-| Input | Expected |
-| :--- | :--- |
-| Exact Sandy question | `Hurricane Sandy` |
-| Superstorm Sandy alias | `Hurricane Sandy`, if enabled |
-| Sandy and Katrina | `ambiguous_input` |
-| No event | `unsupported_input` |
-| Unknown event | `unsupported_event` |
+### 10.5 T4 — Input boundaries (partially verified)
 
-### 10.6 T5 — Q1 timing
+| Input | Expected | Evidence/status |
+| --- | --- | --- |
+| Exact Sandy question | Sandy | Observed pass |
+| Superstorm Sandy | Sandy | Observed pass in benchmark |
+| Case and whitespace variants | Canonical event | Observed pass in benchmark |
+| Hurricane Sandy and Hurricane Katrina | ambiguous_input | Implemented; not run as dedicated test |
+| Empty or no event | invalid_input / unsupported_input | Full path test pending |
+| Unknown hurricane | unsupported_event | Known regex escaping defect; fix and test |
 
-**Baseline**
+All-source failure and available-with-zero-matches also need controlled test cases. No claim that all boundary tests passed.
 
-```text
-3 local fixture sources
-30 total records
-all sources available
-no artificial delay
-fixed 20-query workload
-same development computer
-```
+### 10.6 T5 — Benchmark and Q1 (observed)
 
-**Units:** milliseconds.
+The normal all-source search is the operational baseline. The comparison changes only FEMA's delay to 700 ms, using the same implementation and fixed 20 questions in each condition.
 
-**Procedure**
+This answers the cost of tolerating the selected source failure; it is not a comparison between parser algorithms.
 
-1. Start timer before `search_event`.
-2. Run complete normal path.
-3. Stop when `SearchResponse` is ready.
-4. Record elapsed time.
-5. Record correctness.
-6. Record whether time is `<= 2000 ms`.
+Questions cover all six supported events (five Sandy including alias/case/whitespace variants, three for each of the other five events).
 
-Q1 passes if at least 19 of 20 correct outcomes complete within 2 seconds.
+[Exact workload and expected keys](design%205%20codes/benchmark_search.py).
 
-### 10.7 Result coverage
+Timing uses `perf_counter` immediately before `search_event` and ends when the response is returned. Units: milliseconds. The normal baseline ran first; no separate warmup. Checks compare event, unique expected IDs, source statuses/counts and partial flag.
 
-```text
-returned expected records
-------------------------- × 100
-total expected records
-```
+| Measurement | Normal baseline | FEMA delayed |
+| --- | ---: | ---: |
+| Completed | 20/20 | 20/20 |
+| Correct | 20/20 | 20/20 |
+| Unsuccessful outcomes | 0 | 0 |
+| Correct within 2,000 ms | 20/20 | 20/20 |
+| Minimum (ms) | 1.15 | 502.27 |
+| Maximum (ms) | 60.67 | 520.82 |
+| Mean (ms) | 4.47 | 513.66 |
+| Median (ms) | 1.51 | 515.03 |
 
-For partial searches, report both reachable-source coverage and complete-fixture coverage.
+Mean difference: 509.19 ms. The extra wait is consistent with the configured timeout.
 
-### 10.8 Evidence status
+Adverse correctness means correct *partial* results, not complete archive coverage.
+
+Q1's numerical target (at least 19/20 correct normal searches within 2 seconds) was met for the local search operation.
+
+The first baseline run took 60.67 ms; the cause of that higher measurement was not isolated.
+
+Timing excludes CLI startup, text rendering, background worker completion and network access. The dataset is small and synthetic, the order is fixed, and only one environment/workload was measured. No real browser/end-to-end or live-source performance guarantee follows.
+
+[Raw benchmark and environment/hash evidence](design%205%20codes/evidence/benchmark.txt).
+
+### 10.7 Coverage and saved state
+
+For Sandy, reachable-source coverage = returned expected IDs / expected IDs from responding sources; complete-fixture coverage = returned expected IDs / all expected IDs.
+
+| Condition | Reachable-source coverage | Complete-fixture coverage |
+| --- | --- | --- |
+| Normal | 10/10 = 100% | 10/10 = 100% |
+| FEMA delayed | 7/7 = 100% | 7/10 = 70% |
+
+Two automated CLI tests passed locally, with fixture hashes unchanged before and after each search.
+
+The clean saved run reported `Ran 2 tests in 1.720s`, `OK`.
+
+[Raw automated tests](design%205%20codes/evidence/automated-tests.txt).
+
+GitHub CI passed after fixing the workflow directory (Section 9.6). These checks do not validate actual archive completeness or freshness.
+
+### 10.8 Evidence summary and correction plan
 
 | Evidence | Status |
-| :--- | :--- |
-| 12/12 supported extraction | Observed |
-| 3/3 unsupported rejection | Observed |
-| T1 normal full search | Planned |
-| T2 C1 test | Planned |
-| T3 unavailable-source test | Planned |
-| T4 boundary test | Planned |
-| T5 timing test | Planned |
-| Coverage measurement | Planned |
+| --- | --- |
+| Earlier parser feasibility | Observed, 12/12 supported, 3/3 unsupported |
+| T1 and T3 | Observed pass |
+| T2 and T4 | Partial evidence; dedicated faults/boundaries pending |
+| T5 | Observed 40/40 correct outcomes across two conditions |
+| Local automated tests | 2/2 passed |
+| GitHub CI | Initial import failure; passed after path correction |
+
+Next, fix unknown-event parsing, add explicit no-results/all-unavailable statuses and catch missing/malformed source files.
+
+Add fault-injection and boundary tests. Replace timestamp IDs with unique IDs and implement a strict submission-based deadline; measure worker/CLI completion separately.
+
+Keep this evidence unchanged, rerun tests and benchmark on the revised code, and record the new revision.
 
 ---
 
@@ -1032,7 +1005,7 @@ Real sources may differ in metadata, APIs, dates, rate limits, latency, and avai
 
 ### 11.2 Timeout risk
 
-The current proposed timeout is 500 ms.
+The current configured future-collection timeout is 500 ms.
 
 It should be configurable and revised after measurement.
 
@@ -1071,25 +1044,37 @@ elapsed time
 
 If one source fails, return available records and mark results partial.
 
-If all sources fail, return `search_unavailable`.
+If all sources fail, the intended behavior is `search_unavailable`; this is not yet implemented. Missing/malformed files currently may raise exceptions; restore the file and rerun.
 
-If attribution is inconsistent, reject the bad record.
+If attribution is inconsistent, the combined-list algorithm rejects the bad record. Nested source records/counts still need validation.
 
-### 11.8 Main unresolved issue
+### 11.8 Startup and recovery instructions
 
-> How closely will the controlled source fixtures and adapters represent real disaster-data sources well enough for the prototype results to guide Semester II integration?
+Open `design 5 codes/`, verify `python --version`, and check that `data/` contains all three JSON files.
 
-### 11.9 Next actions
+Run the normal command in Section 9.3.
 
-1. Freeze supported events and aliases.
-2. Create the fixed 30-record fixture.
-3. Label expected Sandy matches.
-4. Implement adapters.
-5. Implement aggregation.
-6. Connect `search_event`.
-7. Add controlled timeout.
-8. Run planned tests.
-9. Prepare Assignment 5 adverse demonstration.
+For a simulated timeout, remove the delay flags and retry; no data repair is needed.
+
+For missing files, restore the original fixture and compare its hash with the benchmark.
+
+Use `--json` for source statuses, record fields and rejection counts.
+
+For CI import errors, check that the workflow at the repository root points to the exact nested working directory.
+
+Run local tests before committing.
+
+See [README](design%205%20codes/README.md).
+
+### 11.9 Next actions and open question
+
+Before the final design, prioritize the input/failure corrections and the tests described in Section 10.8.
+
+During Semester II, first investigate one real source's metadata and access contract, then implement a dedicated adapter and test provenance, latency and missing-data behavior; next add a browser interface and measure the user-visible path.
+
+Keep fixture tests as a repeatable regression suite.
+
+**Focused open question:** Which real archive can be integrated first with stable event identifiers, provenance, and a documented timeout/error contract without overstating the completeness of the combined results?
 
 ---
 
@@ -1109,6 +1094,7 @@ If attribution is inconsistent, reject the bad record.
 | November 30, 2026 | 4 | Added failures and misuse cases |
 | November 30, 2026 | 4 | Added planned tests, fixed corpus, baseline, and measurement method |
 | November 30, 2026 | 4 | Added maintenance risks and next actions |
+| December 7, 2026 | 5 | Built CLI path, fixed corpus and source timeout; recorded T1/T3, benchmark, local tests, and CI directory correction |
 
 ### 12.2 Assignment 1 feedback response
 
@@ -1128,7 +1114,9 @@ If attribution is inconsistent, reject the bad record.
 
 **Q1 corpus/workload:** planned 30-record corpus and fixed 20-query workload added.
 
-**Parser comparison:** exact-name, alias, multiple-event, no-event, and unknown-event cases added.
+**Parser comparison:** exact-name and alias cases measured; multiple-event, no-event and unknown-event boundaries remain planned for the full path. No spaCy benchmark was performed.
+
+**Assignment 5 update:** six canonical events and one alias frozen for this fixture revision, 30 records and 20 fixed questions used, 500 ms wait demonstrated for delayed FEMA, reachable vs complete coverage measured. The actual researcher workflow and real archive freshness remain unvalidated. No new Assignment 3 or 4 instructor feedback is claimed here.
 
 ### 12.4 Feasibility evidence
 
@@ -1145,23 +1133,19 @@ Unsupported questions correctly rejected: 3/3
 
 ### 12.5 Unresolved items
 
-1. Researcher workflow still needs direct validation.
-2. Final event/alias list is not frozen.
-3. Exact 30-record fixture is not yet created.
-4. Source adapters are not implemented.
-5. 500 ms timeout is not validated.
-6. Adverse demonstration is not yet run.
-7. Exact 20-query workload is not yet executed.
-8. Real-source integration is not demonstrated.
-9. Fixture behavior may differ from real archive behavior.
+1. Validate researcher workflow and useful real result fields with a documented walkthrough.
+2. Fix unknown-event classification, strict deadlines, all-source failure, missing/malformed data, unique request IDs and nested source validation.
+3. Complete T2/T4 and rerun evidence after changes.
+4. Connect a real archive, document metadata/freshness and build the browser interface.
+5. Measure actual user-visible latency and revisit the parser if more flexible questions are required.
 
 ### 12.6 Assistance and reuse
 
-AI assistance was used to help organize the design, draft diagrams/examples, prepare the feasibility-test script, structure pseudocode, and clarify planned tests.
+AI assistance helped organize the design, draft diagrams and examples, prepare the feasibility script, CLI implementation, fixtures, automated tests, benchmark, README and CI configuration.
 
-I ran the Design 3 feasibility experiment in my own development environment and saved the observed output in the `evidence` folder.
+I ran the normal/adverse tests, benchmark and local automated tests on my computer, uploaded the files and corrected the CI working directory.
 
-Planned Assignment 4 tests are not represented as completed results.
+The actual observations are separated from the proposed behavior. The data are synthetic; no live archive records or researcher validation are claimed.
 
 ### 12.7 References
 
@@ -1189,16 +1173,23 @@ Planned Assignment 4 tests are not represented as completed results.
 ### 12.8 Supporting files and evidence
 
 ```text
-DESIGN.md
-feasibility_rule_based.py
-
-assets/
-    workflow.png
-
-evidence/
-    feasibility-rule-based.txt
+A08_Assignment1_DESIGN_package/
+    DESIGN.md
+    feasibility_rule_based.py
+    assets/workflow.png
+    evidence/feasibility-rule-based.txt
+    design 5 codes/
+        README.md
+        disaster_search.py
+        benchmark_search.py
+        test_disaster_search.py
+        data/noaa_records.json
+        data/fema_records.json
+        data/nhc_records.json
+        evidence/normal-test.txt
+        evidence/adverse-test.txt
+        evidence/benchmark.txt
+        evidence/automated-tests.txt
 ```
 
-The Design 3 feasibility output is **observed evidence**.
-
-The Assignment 4 normal, correctness, timeout, coverage, and Q1 tests are currently **planned**.
+The CI workflow resides at the repository root, not in this package. See Section 9.6 for the workflow and run history. Preserve the successful run screenshot and direct run URL when available. Earlier design and current implementation evidence are kept separately to support reproduction.
