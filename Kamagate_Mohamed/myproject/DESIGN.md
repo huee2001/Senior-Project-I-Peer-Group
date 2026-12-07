@@ -657,7 +657,7 @@ report implementation status in Assignments 5â€“6. -->
 
 **Minimal path:**  
 
-*Includes* Way to submit query(command line), LLM call, 2-3 documents with their chunks to answer atleast one test question in scope, one test question out of scope. Runs critical operation end to end
+*Includes* Way to submit query(command line), LLM call, 1 document with  chunks to answer atleast one test question in scope, one test question out of scope. Runs critical operation end to end
 
 *Excludes* Friendly user interface, full 10 document corpus, agent tiers, logging.
 
@@ -700,17 +700,17 @@ This system only covers flood-related information for New York
 
 **Design consequence1**: Affects the 0.4 threshold. May keep it, change the value by increasing or possibly decreasing depending on results. 
 
-**Current implementation:** Simulated
+**Current implementation:** 
 
 | Component | Status |
 |---|---|
 | Corpus ingestion | implemented/partial. Chunks size to be determined |
-| Retriever and threshold | reused | 
+| Retriever and threshold | implemented | 
 | Verification and corpus look up | implemented/partial.  |
 | embedding model (BAAI/bge-base-en-v1.5 ) | reused |
 | Google genai LLM | reused | 
-| Fake LLM function (testing) | implemented | 
-| Length/cap | deferred. until further testing. |
+| Fake LLM function (testing) | simulated | 
+| Length/cap | implemented. |
 | Agent tiers, live APIs, persona tailoring | deferred. semester II |
 
 
@@ -727,7 +727,7 @@ are not results. Link raw evidence. -->
 |---|---|---|---|
 | T1 normal operation | Load corpus. Run test question T1. Once with real LLm, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Output was as expected  |
 | T2 correctness rule | Replace real LLM with fake one that automatically fails | Should return generation_failed or out_of_scope for status value. | Planned until run |
-| T3 adverse scenario | Replace real LLM with LLM | Replace | Planned until run |
+| T3 adverse scenario | LLM timeout | Replace | Planned until run |
 
 **Baseline and comparison question(Draft):**  Compare RAG approach with keyword search approach with the same corpus files, and same test questions.
 
@@ -749,7 +749,19 @@ Environment: Python 3.10 or newer, sentence transformer, model bge-base-en-v1.5,
 | Per-question time | Seconds from question to returned result with the model already loaded, split into retrieval and the Gemini call. |
 | Q1 check |  per-question runs at or under 5 s, out of all runs. |
 
-**Actual results:** A single `python answer.py` run took about 30 s end to end, mostly start-up(imorting libraries, corpus ingestion,  using embedding model etc.) I received a warning about requiring a huggingface account for downloads, using the moddel anonymously may ha ve contributed to runtime. 
+**Actual results:**
+
+| Measure | Results |
+|---|---|
+| Start-up: Importing sentence transformers  | 6.5s |
+| Start-up: loading corpus + embedding model | 0.83s |
+| per question: retrieval | 0.06s | 
+| per question: Gemini call |  2.85s |
+| Q1 check | too be tested with different questions |
+
+Per question time dominated by gemini call. Startup time applied once per process
+
+I did not test if a access token changes timing.
 
 **Next steps**
 Corpus ingestion involves the most manual work due to having to inspect the page and parse it for chunk use. Next step is to incorporate more documents to broaded the amount of questions I'll be able to test. 
