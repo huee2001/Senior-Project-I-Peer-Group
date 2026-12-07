@@ -1,45 +1,30 @@
-# GitHub Actions CI evidence
+# Continuous Integration Evidence
 
-The repository includes [`.github/workflows/ibsan-migration-ci.yml`](../../.github/workflows/ibsan-migration-ci.yml), which runs from `Ibsan_Hossain`:
+- Date: December 7, 2026
+- Workflow: Ibsan migration-ci
+- Branch: main
+- Commit/revision: `413234748f106ec7952e8ab38c6516e744aaf18c`
+- Result: PASS
+- Environment: GitHub Actions, Python 3.13
+- [GitHub Actions run](https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/runs/47931704578)
 
-```text
+## Test command
+
+```bash
 python -m unittest discover -s tests -v
 ```
 
-Local verification of that exact command passed. Source SHA-256: `011326c9cb95dcd15744e60f300cf89d6aa8483635d0e4366864d7261387f0fb`.
-
-## Recorded local test output
+## Actual test output
 
 ```text
 test_failure_after_row_37_rolls_back_then_retries (test_migration.MigrationTests.test_failure_after_row_37_rolls_back_then_retries) ... ok
 test_normal_end_to_end (test_migration.MigrationTests.test_normal_end_to_end) ... ok
 
-----------------------------------------------------------------------
-Ran 2 tests in 2.343s
+Ran 2 tests in 0.486s
 
 OK
 ```
 
-## Clean-package recheck
+## Finding
 
-The same command was rerun after consolidating the evidence files.
-
-```text
-test_failure_after_row_37_rolls_back_then_retries (test_migration.MigrationTests.test_failure_after_row_37_rolls_back_then_retries) ... ok
-test_normal_end_to_end (test_migration.MigrationTests.test_normal_end_to_end) ... ok
-
-----------------------------------------------------------------------
-Ran 2 tests in 2.069s
-
-OK
-```
-
-**GitHub Actions status:** pending first repository push of the Assignment 5 files.
-
-After the first GitHub Actions run completes, replace the three lines below with the actual values before the final Assignment 5 submission:
-
-- Commit/revision: `PENDING`
-- Workflow result: `PENDING`
-- Run URL or screenshot reference: `PENDING`
-
-Do not label this as a successful CI check until the configured GitHub Actions job has actually run.
+Both automated tests passed. The normal migration completed successfully, and the controlled failure after row 37 rolled back before a successful retry. This supports C1 and C2 within the current SQLite prototype. PostgreSQL and production-level recovery remain untested.
