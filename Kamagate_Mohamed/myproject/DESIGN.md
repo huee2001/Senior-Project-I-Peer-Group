@@ -725,9 +725,9 @@ are not results. Link raw evidence. -->
 
 | Test and requirement | Setup and procedure | Expected result | Results |
 |---|---|---|---|
-| T1 normal operation | Load corpus. Run test question T1. Once with real LLm, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Output was as expected  |
-| T2 correctness rule | Replace real LLM with fake one that automatically fails | Should return generation_failed or out_of_scope for status value. | Planned until run |
-| T3 adverse scenario | LLM timeout | Replace | Planned until run |
+| T1 normal operation (F1, F2, C1) | Load corpus. Run test question T1. Once with real LLm, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Output was as expected  |
+| T2 correctness rule (C1, F3) | Replace real LLM with fake one that automatically fails | Should return generation_failed or out_of_scope for status value. | Planned until run |
+| T3 adverse scenario | Use stub LLM | Doesnt answer prompt | Planned until run |
 
 **Baseline and comparison question(Draft):**  Compare RAG approach with keyword search approach with the same corpus files, and same test questions.
 
