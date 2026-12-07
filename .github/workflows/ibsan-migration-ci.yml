@@ -1,0 +1,30 @@
+name: Ibsan migration-ci
+
+on:
+  push:
+    paths:
+      - 'Ibsan_Hossain/**'
+      - '.github/workflows/ibsan-migration-ci.yml'
+  pull_request:
+    paths:
+      - 'Ibsan_Hossain/**'
+      - '.github/workflows/ibsan-migration-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  walking-skeleton:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: Ibsan_Hossain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run walking-skeleton tests
+        run: python -m unittest discover -s tests -v
