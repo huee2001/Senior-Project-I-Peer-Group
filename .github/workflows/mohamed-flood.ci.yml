@@ -1,0 +1,19 @@
+name: flood disaster
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Check corpus chunking (real code, no model needed)
+        run: python ingest.py --chunks-only
+     
+      - name: Run stub-based checks
+        run: python -m unittest discover -s tests -v
