@@ -11,7 +11,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: Raed/A08_Assignment1_DESIGN_package
+        working-directory: "Raed/A08_Assignment1_DESIGN_package/design 5 codes"
 
     steps:
       - name: Checkout repository
