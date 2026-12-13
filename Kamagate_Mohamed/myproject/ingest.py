@@ -22,8 +22,46 @@ def chunk_faq(raw):
     parts = re.split(r"\n(?=Q[.:] |Ways to apply|With the approaching deadline)", body)
     return [p.strip() for p in parts if p.strip()]
 
+def chunk_paragraphs(raw, max_chars=1200):
+    """General layout: join hard-wrapped lines, split long paragraphs at sentence
+    boundaries, then pack pieces into chunks of at most max_chars."""
+    paras = []
+    for block in re.split(r"\n\s*\n", raw):
+        text = re.sub(r"\s*\n\s*", " ", block).strip()
+        if text:
+            paras.append(text)
 
-CHUNKERS = {"faq": chunk_faq}
+    pieces = []
+    for p in paras:
+        if len(p) <= max_chars:
+            pieces.append(p)
+            continue
+        current = ""
+        for s in re.split(r"(?<=[.!?])\s+", p):
+            if current and len(current) + len(s) + 1 > max_chars:
+                pieces.append(current)
+                current = s
+            else:
+                current = f"{current} {s}".strip()
+        if current:
+            pieces.append(current)
+
+    chunks, current = [], ""
+    for p in pieces:
+        if current and len(current) + len(p) + 2 > max_chars:
+            chunks.append(current)
+            current = p
+        else:
+            current = f"{current}\n\n{p}" if current else p
+    if current:
+        chunks.append(current)
+
+    # validate() rejects chunks under 40 characters, so merge a tiny last chunk
+    if len(chunks) > 1 and len(chunks[-1]) < 40:
+        chunks[-2] += "\n\n" + chunks.pop()
+    return chunks
+
+CHUNKERS = {"faq": chunk_faq, "paragraphs": chunk_paragraphs}
 
 
 
