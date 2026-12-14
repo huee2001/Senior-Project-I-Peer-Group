@@ -51,6 +51,14 @@ Added 3 new open questions.
 *12/1*
 Cleaned up first sections of design document. Clarified target group further, plan to remove redundancies, revised current workflow with an observable example, revised concrete example to match target, revised evidence of problem to specifically target New York Residents/General Public in New York/Under resourced communities. Also revised assumptions to better match current scopep of project. 
 
+*12/7*
+Ran the first end-to-end prototype on one document (FEMA Hurricane Ida FAQ, 28 chunks) and recorded start-up and per-question timings. 
+
+*12/13*
+First green CI run (#15, commit `f24002d`): chunking on the real FAQ plus 14 stub-based tests (V1 Part A, V2, V3).
+
+*12/14*
+Ran V1 Part B with real retrieval and real Gemini, ran the BM25 baseline comparison, and saved the benchmark and logs to `evidence/`. Completed Sections 4, 5 and 11, and reconciled Sections 1 to 3 and 6 to 10 with the code. 
 
 ## Contents
 
@@ -642,14 +650,8 @@ Note: Decided to go with BAAI/bge-base-en-v1.5 embedding model. Can substitute 3
 
 
 
-## Smallest useful implementation path (Old draft)
-1. Load small initial batch (2-3 documents) of static corpus split into chunks  with their own chunk_id, title, url, collection date.
-2. Connect query handler with retriever + scoring. low-score queries return the fixed limitation message immediately without calling the LLM.
-3. For above-threshold queries, pass labeled chunks to the LLM, require chunk_id citations, and map IDs back to stored title, url, and collection_date in application code
-4. LLM generates response for user
+## Smallest useful implementation path 
 
-<!-- Begin the feasibility experiment and path in Assignment 3; refine in Assignment 4;
-report implementation status in Assignments 5â€“6. -->
 
 **Minimal path:**  
 
@@ -724,7 +726,7 @@ are not results. Link raw evidence. -->
 
 | Test and requirement | Setup and procedure | Expected result | Results |
 |---|---|---|---|
-| V1 normal operation (F1, F2, C1) | Load corpus. Run test question T1. Once with real LLM, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Output was as expected.  For stub, **Passed**, 3 tests (`V1NormalOperation`), [CI run #15](https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/runs/49203699267), commit `f24002d`, [log](evidence/ci_run_log.md#step-2-run-stub-based-checks). For real LLM on local machine,  [Evidence for normal operation results. Real LLM](Kamagate_Mohamed/myproject/evidence/normaloperation.png)  [Raw Text evidence](https://github.com/huee2001/Senior-Project-I-Peer-Group/blob/main/Kamagate_Mohamed/myproject/evidence/v1_LLM_output.md) |
+| V1 normal operation (F1, F2, C1) | Load corpus. Run test question T1. Part A: stub LLM and fake retriever (automated). Part B: real retrieval and real Gemini, run manually on my machine. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Output was as expected. Part A: **Passed**, 3 tests (`V1NormalOperation`), [CI run #15](https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/runs/49203699267), commit `f24002d`, [log](evidence/ci_run_log.md#step-2-run-stub-based-checks). Part B: **Passed** real LLM on local machine,  [Evidence for normal operation results. Real LLM](evidence/normaloperation.png) [Raw output](evidence/v1_LLM_output.md)|
 | V2 correctness rule (C1, F3) | Replace real LLM with fake one that automatically fails | Should return generation_failed or out_of_scope for status value. | **Passed**, 7 tests (`V2CorrectnessRule`), same run and commit, [log](evidence/ci_run_log.md#step-2-run-stub-based-checks). |
 | V3 adverse scenario | Use stub LLM | Doesnt answer prompt | **Passed**, 2 tests (`V3AdverseScenario`), same run and commit. Timeout test finished in about 0.2 s, [log](evidence/ci_run_log.md#step-2-run-stub-based-checks). |
 
@@ -734,6 +736,13 @@ are not results. Link raw evidence. -->
   questions without calling the LLM, and returns the fixed message when the LLM raises an error
   or times out, and the next call still works. The LLM and retriever were simulated, so this
   says nothing about real Gemini or real retrieval scores.
+- **V1 Part B (real Gemini):** On [12/14/26], commit `[940e13f]`, the real pipeline answered
+  "What documents do I need to apply for FEMA assistance?" with status `answered`. The answer
+  listed the nine items in FAQ entry c17 and added one condo instruction from c26. Both cited
+  chunks were in the top 3 retrieved (c17 0.81, c07 0.71, c26 0.70). I compared each statement
+  with the chunk text and found no unsupported claims. The sources show the document title,
+  URL and collection date. This supports that the full path works for this question. It does
+  not show that Gemini cites correctly every time (one question, one run). [Raw output](evidence/v1_LLM_output.md)
 - **Chunking:** the FAQ produced 28 chunks and passed validation (unique IDs, valid `doc_id`,
   no tiny chunks). I have not yet read all 28 chunks by hand to check the cut points.
 
@@ -804,24 +813,65 @@ Corpus ingestion involves the most manual work due to having to inspect the page
 <!-- Draft in Assignment 4; add operating instructions in Assignment 5;
 complete in Assignment 6. -->
 
-**Startup and diagnosis:** How to run the system and recognize a problem.
+**Startup and diagnosis:** 
+Startup (Implemented, see [README.md](README.md)):
+1. Install Python 3.10 or newer, then `pip install -r requirements.txt`.
+2. Set the key in the same terminal:  (In my case, I ran: PowerShell `$env:GEMINI_API_KEY="your-key"`) 
+3. Build the corpus once: `python ingest.py` 
+4. Ask a question: `python answer.py "What documents do I need to apply for FEMA assistance?"`
+5. Run the checks: `python -m unittest discover -s tests -v` (expect 14 tests, OK).
 
-**Recovery:** Action, preserved state, and verification of recovery.
+note: A run takes about 10s of start-up before the first answer (Observed: about 7.3 s of import and model load), then about 3 s per question. A first run also downloads the embedding model.
 
-**One future change:** Effects on components, interfaces, data, and tests.
+
+**Recovery:**
+The prototype saves nothing from a question, so there is no accepted state to lose. The state that matters is the corpus: the raw text files and `documents.json` are committed to the repository, and `chunks.jsonl`, `embeddings.npy`, and `meta.json` are generated from them. To recover from a damaged or missing corpus, run `git checkout` for the committed files if needed, then `python ingest.py`. Verify the recovery with three checks: `python ingest.py --chunks-only` prints 28 chunks, `python -m unittest discover -s tests -v` passes, and `python retrieve.py "What documents do I need to apply for FEMA assistance?"` ranks `fema-ida-faq-ny-c17` first. Rebuilding the corpus is a clean reset, not evidence that anything survives a restart. 
+
+**One future change:** add more source documents (This would be milestone [M1] )
+
+| Affects | Effect |
+|---|---|
+| Components | `ingest.py` may need a new chunker 'type' for each new page layout (registered in `CHUNKERS.` So far FAQ and general paragraph chunk function are the only ones made.). `retrieve.py`, `answer.py`, and the verifier do not change. |
+| Interfaces | `documents.json` gains optional `start_marker` and `end_marker` fields. The retrieval interface (`question, K` in, `[{chunk_id, score}]` out) and the result record do not change. |
+| Data | New `doc_id` values and new chunk IDs. The corpus grows from 28 to about 300 chunks, so embeddings are rebuilt. A page collected again gets a new snapshot with a new collection date. |
+| Tests | Add a chunking test for each new layout. Re-run the threshold experiment, because more documents change score ranges. Add questions to `data/eval_questions.json`, re-run the baseline comparison and timing, and keep the CI command unchanged. | 
 
 **Update and rollback:** How to change versions and recover a working configuration.
+* Rules for updating adding new corpusu was previously made [Addition to corpus rule](https://github.com/huee2001/Senior-Project-I-Peer-Group/blob/main/Kamagate_Mohamed/myproject/data/Rules_For_New_Doc.txt)
+
 
 **Responsible design:** Connect people, data, access, reuse, and resource use to choices.
 
+* **People:** The intended user is a New York resident who may be applying for aid. A wrong or outdated answer could cost them money or time, so every answer shows its source and collection date, and the system refuses instead of guessing. The ingested FAQ is archived and its deadlines (January 2022) have passed, so Semester II adds a note when a source is dated.
+* **Data:** Only public government documents are used. 
+* **Access:** Plain-language answers (F2) and free sources serve people who cannot use research archives. Limits: command line only, English only, and a Gemini key is required. A web interface and translation are deferred 
+* **Reuse:** FEMA and NYC pages are public documents and are cited with title, URL, and date. The embedding model, libraries, and Gemini available to all.
+* **Resource use:** Everything except the LLM call runs on a laptop CPU, embeddings are computed once, and out-of-scope questions are refused before the LLM is called, so no quota is spent on them. There is one LLM call per question and no automatic retries.
+
+
+
 | Risk | Early sign | Response or fallback |
 |---|---|---|
-| Replace | Replace | Replace |
+| The threshold wrongly accepts topically similar questions (such as Hurricane Isaias) | An out-of-scope question gets an answer in the evaluation run | Raise the threshold using held-out questions, add a second guard (event names or live-data phrases), and document what remains |
+| A correct citation with a wrong or distorted summary | A hand check finds a claim the chunk does not support | Hand-check a sample at every release, show the cited chunk text next to the answer, and tighten the prompt |
+| Sources change, disappear, or are already out of date | A re-fetched page differs from the stored snapshot, or an answer quotes a past deadline | Add a new snapshot with a new date and never overwrite, show the date with every citation, and flag dated sources |
+| Gemini quota, model change, or outage | `generation_failed` rate rises, or `[debug]` shows errors | Keep the stub tests in CI, keep the model name in one constant, and add a fallback that shows the retrieved passages without a generated answer |
+| Agent tiers start before the single pipeline is solid | M1 to M3 are not finished by mid-semester | Build tiers only after M1 to M3 pass. Otherwise keep the single pipeline and explain why |
+| Users type personal information | Questions contain an SSN or an address | Do not log questions by default, warn users in the README, and add a notice at the prompt |
 
+
+*Proposed*
 | Semester II milestone | Dependency | Completion evidence | Essential or optional |
 |---|---|---|---|
-| Replace | Replace | Replace | Replace |
+| M1: Ingest about 10 documents | A chunker for each layout, PDF text extraction | `documents.json` lists about 10 documents, validation passes | Essential |
+| M2: Run the full test set and re-tune the threshold | M1 | T1 to T13 each with expected and actual result, the threshold chosen on one question set and checked on a separate held-out set, and `baseline_comparison.md` regenerated | Essential |
+| M3: Prove Q1 | M1 | At least 10 timed runs across several questions with failures counted, and at least 90% at or under 5 s (`timing_output.txt`) | Essential |
+| M4: Add logging, request ID, one bounded retry, and a rate limit | M2 | Replace | Optional |
+| M5: Add persona tailored respopnse | M1, M2 |  | Optional |
+| M6: Add web interface | M1, M2 | User has an actual interface instead of using command line to prompt | Essential |
+| M7: Four-tier architecture with at least 2 domain agents | M1, M2, M3  | A multi-domain question answered by two agents with citations, compared with the single pipeline on the same questions | Essential if time allows, otherwise documented as deferred |
 
+ 
 ## 12 Revision history and references
 
 | Revision date | Change to my design | Reason and evidence |
@@ -836,7 +886,9 @@ complete in Assignment 6. -->
 | 11/29 | Revised section 9's smallest implementation |  |
 | 11/30 | Drafted section 10|  |
 | 11/30 | Added one last out of scope question to set of test questions |  |
-| 12/7 | Included observ ations bbased on the prototype I ran, revised section 9 | 
+| 12/7 | Included observ ations bbased on the prototype I ran, revised section 9 |
+| 12/13 | Recorded the first green CI run (#15, commit `f24002d`) and the V1 Part A, V2, and V3 evidence. Updated Section 9. | `evidence/ci_run_log.md` |
+| 12/14 | Added V1 Part B (real Gemini, commit `940e13f`), the BM25 baseline comparison, and the timing benchmark. Rewrote Sections 4, 5, and 11. Reconciled Sections 1 to 3 and 6 to 10 with the code: embeddings are stored (not recomputed), 768 dimensions, top K of 3, timeout 15 s, statuses, and chunk IDs. Marked logging, request ID, retry, and rate limit as deferred. | `evidence/baseline_comparison.md`, `evidence/quality_benchmark.md`, `evidence/v1_LLM_output.md` |
 
 
 
