@@ -1,3 +1,10 @@
+V1 Part B: real Gemini run
+Question: What documents do I need to apply for FEMA assistance?
+Command: python answer.py "<question>"
+Date: 2026-12-13   Commit: 71fb0fb  
+Setup: real retrieval (bge-base-en-v1.5) and real Gemini. API key supplied by environment variable, not stored in the repository.
+Runs: 1
+
 To apply for FEMA disaster assistance, you will need the following information:
 
 * Your name and Social Security Number (SSN) [fema-ida-faq-ny-c17].
