@@ -70,8 +70,9 @@ Cleaned up first sections of design document. Clarified target group further, pl
 
 
 
-*Potential Stakeholders (Should remove for redundancy)*
+*Potential Stakeholders*
 * Under-resourced communities
+* General public
 * Disaster science researchers
 * Emergency Managers/First responders
 
@@ -100,13 +101,9 @@ For the 6-week prototype, **New York residents in flood-prone areas** are the pr
 (3) Emergency Managers/First responders
 * Must be able to make quick, accurate descions. Instead of scavenging multiple sources too get the best, accurate, real time information, this platform helps them save time and potentially lives. In addition, sources these stakeholders look at (such as  NYC open data, FEMA, etc.) would be included in the federate data layer. 
 
-**Current workflow:** 
-* User wants to do research on niche disaster topic
-* Uses search engine first. Sources provided may be too vague or loosely connected to user's query
-* Uses an LLM as an alternative, which falls victim to halluncinations. User may be skeptical of the results.
 
 
-**Current workflow(Revised 11/18):**
+**Assumed Current workflow(Revised 11/18):**
 * User[Queens tenant. General public. Disaster victim. Apartment flood due to hurricane Ida] - Disaster related search["What financial help can I apply for after hurricane Ida? And what documents do I need?"]
 * User wants to search up what financial help they can apply for and required documents needed for it. User starts with google search
 * [Difficulty 1] Results lead to general news article about the event, or generic pages such as nyc.gov that branch out into multiple external links to other sites that may help.
@@ -157,8 +154,7 @@ https://www.preventionweb.net/news/increasing-national-resilience-through-open-d
 
 
 
-**Six-week contribution:** *State the small capability you will demonstrate.*
-Implement a RAG system. It'll be more static, the ai agent would query a vector database regarding flooding information in new york instead 
+
 
 **Six-week contribution(Revised 11/18)**
 For one New York flood event such as Hurricane Ida, the prototype retrieves relevant passages from a fixed collection of about 10  public documents from sources like FEMA.gov and NYC Emergency management. OpenFEMA, FloodNEt, and NYC Open data datasets are out of scope for this version since they require live api calls. The prototype should be able to answer questions such as "What financial assistance was available after Ida, and what documents did it require?", and the result criteria would be every result/response to a query provides a title, URL, and a collection date that links back to the source it retrieved the info from. For out of scope questions, the result criteria should be the system returns a response mentioning its limitations and provide no misleading text. 
@@ -166,8 +162,15 @@ For one New York flood event such as Hurricane Ida, the prototype retrieves rele
 *Boundary*: Only dealing with static retrieval over fixed collection. No live api calls, no agent tiers for this scope. 
 
 **Semester II scope:** *Explain what the completed project will add.*
-Design it to be more scalable to accept a variety of disaster archives. Implement the four tier agentic architecture.
-**Exclusions:** May keep the domain narrow to disasters that affect New Yorkers primarily, the best example being floods. May refer to several api's and repositories instead of the vast amount availiable 
+Design it to be more scalable to accept a variety of disaster archives. Implement the four-tier agentic architecture with at least 2 specialized domain agents. 
+
+
+**Exclusions:**  
+* Hazards: Excludes disasters that rarely occurs in New York.
+* Location: Excludes locations outside of New York City.
+* Sources used: Static corpus and public documentations. Excludes live API's and datasets.
+* Features: No user interface as of now beyond command line. No agent tiers for prototype. No saved history for prototype. No persona implementation for prototype. 
+
 
 <!-- Add an actual image using a relative path, for example:
 ![Description of the workflow](assets/workflow.png)
@@ -184,11 +187,12 @@ Do not leave references to nonexistent images. -->
  *11/20 Revised*
 | ID | Required behavior and conditions | Acceptance check | Design and test reference |
 |---|---|---|---|
-| F1 | When a general public user submits a plain-language query about flood related disasters in NY such as Hurricane Ida, the system must retrieve relevant passages from the static 10-document collection and display each passage's document title, source URL, and collection date. | Run at least 5 of the test queries and manually check if each response has a source provenance| Add as design develops |
-|F2 | A general public user submits a query in plain language, and receives a response in plain language | Submit a query, and manual check the response to see if there is no heavy jargon from the generated response | Add as design develops |
-| F3 | When a user submits a query that cannot be answered form the 10-document collection, the system must state its limitations and must not generate unverifiable claims | Submit a query the archive cannot answer (i.e. a flood event on a date that never occured). Pass if the response states the limitation, does not invent data, and suggests an alternative source. |
-| C1 | No claim/response is returned without a source. | Run the prepared queries. Should be able to go to the provided source and verify it manually. | Add as design develops |
-| Q1 | Response time of atleast 90% of queries that involves different domains should not surpass 5 second threshold. Will test with 10 or so queries. | Input a multi domain query and measure the speed of the output. | Proposed. Not yet measured, will update to measured when results from test has been received |
+| F1 | When a general public user submits a plain-language query about flood related disasters in NY such as Hurricane Ida, the system must retrieve relevant passages from the static 10-document collection and display each passage's document title, source URL, and collection date. | Run at least 5 of the test queries and manually check if each response has a source provenance| Add as design develops. Section 7 V1 |
+|F2 | A general public user submits a query in plain language, and receives a response in plain language | Submit a query, and manual check the response to see if there is no heavy jargon from the generated response. All acronyms are explained for bare minimum pass. | Add as design develops |
+| F3 | When a user submits a query that cannot be answered form the 10-document collection, the system must state its limitations and must not generate unverifiable claims | Submit a query the archive cannot answer[T6, T8,T9]  (i.e. a flood event on a date that never occurred). Pass if the response states the limitation, does not invent data, and suggests an alternative source. |Section 7, V2|
+| F4 | When the LLM call fails or times out, or returns an answer with no citation, the system shows a fixed ["could not produce a verified answer"] message | Stub LLM cases: no citation, made-up ID, ID outside the top 3, timeout, raised error. All return generation_failed with no answer text. | Add as design develops. Section 8, V2, V3 | 
+| C1 | No claim/response is returned without a source (This excludes fixed error messages). | Run the prepared queries. Should be able to go to the provided source and verify it manually. For automated testing, run V2 stub tests. | Add as design develops. Section 6, V2 |
+| Q1 | Response time of atleast 90% of queries that involves different domains should not surpass 5 second threshold. Will test with 10 or so queries. | Input a multi domain query and measure the speed of the output. | Section 10, timing.py output |
 [^3]: Knowing the origin of the source, which domain agents retrieved it, and prehaps a confidence score on how trustworthy the source is. Source provennance is essential to eliminate halluncinations. Also helps with accountability. 
 [^4]: In general, RAG responses take in user queries, then augment it with its own prompt. Can enforce the LLM to pull in not only the text, but the source ID along with every response. 
 
@@ -223,15 +227,7 @@ Do not leave references to nonexistent images. -->
 *Unsuccessful example*: Takes in query as input,  returns an inaccurate response, no source provenance, or failed to respond in time
 
 
-**Assumptions:** Conditions you rely on and how to check them.
 
-*Assumption 1:* Public API's and open archives remain publically availiable. (e.g., NOAA weather telemetry and NYC Open Data catch-basin logs) Doesn't requrie authentication token(subject to change) or paywall to reach the HTTPS endpoints.
-
-*Assumption 2:* The schemas doesn't undergo major changes during the semester development window
-
-*Way to check assumption 1*: Short, simple python script involving the requests library. Send HTTP get requests to all important endpoints and ensure the response status is 200. Should also return actual text.
-
-*Way to check assumption 2*: Can review API documentation to see if actively going through change, can look at unique URLS and see if there was a change (i.e /api/v2 /api/v3/ etc)
 
 **Revised Assumptions**
 
@@ -714,9 +710,12 @@ This system only covers flood-related information for New York
 | Agent tiers, live APIs, persona tailoring | deferred. semester II |
 
 
-**Run instructions and CI:** [README.md](README.md)
-
-CI configured, not yet run
+**Run instructions and CI:** (Note, gemini key needed inorder to run the LLM)
+Run instructions:  [README.md](https://github.com/huee2001/Senior-Project-I-Peer-Group/blob/main/Kamagate_Mohamed/myproject/README.md)
+CI Status: Ran
+- Automated check: [tests/test_answer.py](tests/test_answer.py), run by the "flood disaster CI" workflow on every push
+- Saved log, including the chunk list and test output: [evidence/ci_run_log.md](evidence/ci_run_log.md)
+- What CI covers: chunking on the real FAQ text, and the verification logic with a stub LLM. It does not cover the embedding model, real retrieval scores, or real Gemini.
 
 ## 10 Testing and verification
 
@@ -725,11 +724,20 @@ are not results. Link raw evidence. -->
 
 | Test and requirement | Setup and procedure | Expected result | Results |
 |---|---|---|---|
-| T1 normal operation (F1, F2, C1) | Load corpus. Run test question T1. Once with real LLm, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Output was as expected  |
-| T2 correctness rule (C1, F3) | Replace real LLM with fake one that automatically fails | Should return generation_failed or out_of_scope for status value. | Planned until run |
-| T3 adverse scenario | Use stub LLM | Doesnt answer prompt | Planned until run |
+| V1 normal operation (F1, F2, C1) | Load corpus. Run test question T1. Once with real LLM, another with fake LLM. | Status is answered for real LLM. Answer is returned with citations. Citations include Title, URL, date. | Output was as expected.  For stub, **Passed**, 3 tests (`V1NormalOperation`), [CI run #15](https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/runs/49203699267), commit `f24002d`, [log](evidence/ci_run_log.md#step-2-run-stub-based-checks). For real LLM on local machine,  [Evidence for normal operation results. Real LLM](Kamagate_Mohamed/myproject/evidence/normaloperation.png)  [Raw Text evidence](https://github.com/huee2001/Senior-Project-I-Peer-Group/blob/main/Kamagate_Mohamed/myproject/evidence/v1_LLM_output.md) |
+| V2 correctness rule (C1, F3) | Replace real LLM with fake one that automatically fails | Should return generation_failed or out_of_scope for status value. | **Passed**, 7 tests (`V2CorrectnessRule`), same run and commit, [log](evidence/ci_run_log.md#step-2-run-stub-based-checks). |
+| V3 adverse scenario | Use stub LLM | Doesnt answer prompt | **Passed**, 2 tests (`V3AdverseScenario`), same run and commit. Timeout test finished in about 0.2 s, [log](evidence/ci_run_log.md#step-2-run-stub-based-checks). |
 
-**Baseline and comparison question(Draft):**  Compare RAG approach with keyword search approach with the same corpus files, and same test questions.
+**Actual results: CI**
+- **CI (V1 Part A, V2, V3):** All 14 stub-based tests passed in CI run #15 on commit `f24002d`.
+  This shows the checker rejects uncited, made-up and out-of-set citations, refuses out-of-scope
+  questions without calling the LLM, and returns the fixed message when the LLM raises an error
+  or times out, and the next call still works. The LLM and retriever were simulated, so this
+  says nothing about real Gemini or real retrieval scores.
+- **Chunking:** the FAQ produced 28 chunks and passed validation (unique IDs, valid `doc_id`,
+  no tiny chunks). I have not yet read all 28 chunks by hand to check the cut points.
+
+
 
 **Baseline and comparison question:** 
 keyword search over the same chunks (rank-bm25 acting as baseline). Compare LLM retrivial approach with keyword search with same corpus files, same test questions.  
@@ -737,19 +745,37 @@ Question: does embedding retrieval with cosine similarity put the expected chunk
 
 **Workload and environment:** Inputs, counts, timing, overlap, versions, machine, and reset.
 
-*Inputs:* 3 Test questions(one out of scope, two in scope) that can be answered with current static corpus. 
-correctness measured once per question.
+*Inputs:* 9 Test questions that can be answered with current static corpus. 
+
 
 Environment: Python 3.10 or newer, sentence transformer, model bge-base-en-v1.5, google-genai
 
-**Measurements:**
+**Actual results: Comparison between baseline and canidate** 
+## In-scope questions: expected chunk in top 3
+
+| ID | Question | Expected | BM25 top 3 | BM25 | Embedding top 3 | Embedding |
+|---|---|---|---|---|---|---|
+| E1 | What documents do I need to apply for FEMA assistance? | c17 | c11 (5.10), **c17 (4.59)**, c23 (4.51) | expected included | **c17 (0.81)**, c07 (0.71), c26 (0.70) | expected included |
+| E2 | How do I apply for FEMA help after Ida? | c07, c28 | c27 (4.13), c11 (3.95), c06 (3.60) | expected not included | c11 (0.79), c26 (0.76), c24 (0.74) | expected not included |
+| E3 | Can FEMA pay for a place to stay while my apartment is being fixed? | c27, c08 | **c27 (15.79)**, c20 (3.81), c22 (2.89) | expected included | **c27 (0.76)**, c24 (0.73), **c08 (0.69)** | expected included |
+| E4 | Do I have to pay taxes on the money FEMA gives me? | c20 | **c20 (11.69)**, c21 (3.13), c27 (2.89) | expected included | **c20 (0.82)**, c14 (0.64), c24 (0.63) | expected included |
+| E5 | Will FEMA replace furniture that was ruined in the flood? | c12 | c05 (4.93), c13 (4.89), **c12 (3.92)** | expected included | **c12 (0.67)**, c04 (0.57), c24 (0.56) | expected included |
+| E6 | How long does an appeal take? | c02 | **c02 (9.44)**, c03 (4.41), c21 (2.87) | expected included | **c02 (0.75)**, c03 (0.61), c13 (0.52) | expected included |
+| E7 | How can I tell if someone at my door is really from FEMA? | c10 | **c10 (7.08)**, c12 (2.26), c23 (0.26) | expected included | **c10 (0.78)**, c09 (0.60), c03 (0.60) | expected included |
+| E8 | My county was left out of the disaster declaration. Can I still get help? | c15 | **c15 (6.87)**, c11 (3.87), c06 (3.55) | expected included | **c15 (0.76)**, c11 (0.73), c06 (0.71) | expected included |
+| E9 | What is the deadline to apply? | **c06** | c28 (2.85), c06 (1.50), c01 (1.08) | expected included | **c06 (0.60)**, c02 (0.55), c08 (0.53) | expected included |
+
+* The results tells us that both protoypes include atleast one of the expected chunks in their top  3 retrivial (8 out of 9 chunks in expected)
+* Embeddings win here because it ranks the expected chunk as first more often than rank-bm25
+
+**Measurements: quality benchmark**
 | Measure | Unit and population |
 |---|---|
 | Start-up time | Seconds to import libraries and load the embedding model and corpus, once per process. |
 | Per-question time | Seconds from question to returned result with the model already loaded, split into retrieval and the Gemini call. |
 | Q1 check |  per-question runs at or under 5 s, out of all runs. |
 
-**Actual results:**
+**Actual results: quality benchmark**
 
 | Measure | Results |
 |---|---|
@@ -762,6 +788,13 @@ Environment: Python 3.10 or newer, sentence transformer, model bge-base-en-v1.5,
 Per question time dominated by gemini call. Startup time applied once per process
 
 I did not test if a access token changes timing.
+
+commit: 92234cf
+
+[Evidence file](https://github.com/huee2001/Senior-Project-I-Peer-Group/blob/main/Kamagate_Mohamed/myproject/evidence/quality_benchmark.md)
+
+[Visual](https://github.com/huee2001/Senior-Project-I-Peer-Group/blob/main/Kamagate_Mohamed/myproject/evidence/timing_result2.png)
+
 
 **Next steps**
 Corpus ingestion involves the most manual work due to having to inspect the page and parse it for chunk use. Next step is to incorporate more documents to broaded the amount of questions I'll be able to test. 
