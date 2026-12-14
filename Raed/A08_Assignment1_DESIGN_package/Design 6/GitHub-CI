@@ -1,0 +1,26 @@
+Design 6 GitHub Actions evidence — December 14, 2026
+Workflow: Raed Design 5 CI (retained workflow name)
+Run: https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/runs/49383874868
+Job: https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/runs/49383874868/job/151989549214
+Tested commit: ba11d2db631bd3434aeb947c5e7ec1029c93950c
+Run and test job conclusion: success (verified via GitHub Actions connector).
+OS: Ubuntu 26.04.1 LTS; CPython 3.14.10.
+Selected unmodified lines from the fetched job log (timestamps retained):
+2026-12-14T20:22:07.0497568Z ba11d2db631bd3434aeb947c5e7ec1029c93950c
+2026-12-14T20:22:07.3463589Z Successfully set up CPython (3.14.10)
+2026-12-14T20:22:08.5338479Z test_all_sources_unavailable (test_disaster_search.BoundaryTests.test_all_sources_unavailable) ... ok
+2026-12-14T20:22:08.5413475Z test_attribution_and_duplicates (test_disaster_search.BoundaryTests.test_attribution_and_duplicates) ... ok
+2026-12-14T20:22:08.5433777Z test_available_zero_matches (test_disaster_search.BoundaryTests.test_available_zero_matches) ... ok
+2026-12-14T20:22:08.5508236Z test_concurrent_request_ids (test_disaster_search.BoundaryTests.test_concurrent_request_ids) ... ok
+2026-12-14T20:22:08.5526427Z test_input_boundaries (test_disaster_search.BoundaryTests.test_input_boundaries) ... ok
+2026-12-14T20:22:08.5551880Z test_malformed_source (test_disaster_search.BoundaryTests.test_malformed_source) ... ok
+2026-12-14T20:22:08.5576471Z test_missing_source_and_recovery (test_disaster_search.BoundaryTests.test_missing_source_and_recovery) ... ok
+2026-12-14T20:22:09.0592126Z test_shared_deadline (test_disaster_search.BoundaryTests.test_shared_deadline) ... ok
+2026-12-14T20:22:09.8183730Z test_fema_timeout (test_disaster_search.SearchTests.test_fema_timeout) ... ok
+2026-12-14T20:22:09.8184377Z FEMA timeout: 7 expected records; partial=True; fixture files unchanged
+2026-12-14T20:22:09.8786902Z test_normal_search (test_disaster_search.SearchTests.test_normal_search) ... ok
+2026-12-14T20:22:09.8787499Z normal search: 10 expected records; partial=False; fixture files unchanged
+2026-12-14T20:22:09.8788624Z Ran 10 tests in 1.380s
+2026-12-14T20:22:09.8789088Z OK
+
+Limitation: this workflow runs unittest only, not the benchmark. The job also emitted a Node.js 20 deprecation warning for checkout@v4 and setup-python@v5; no test failure resulted. The linked run contains the complete log.
