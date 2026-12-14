@@ -1,0 +1,27 @@
+Design 6 verification — December 14, 2026
+GitHub commit tested: ba11d2db631bd3434aeb947c5e7ec1029c93950c
+https://github.com/huee2001/Senior-Project-I-Peer-Group/commit/ba11d2db631bd3434aeb947c5e7ec1029c93950c
+
+Local verification used Python 3.13.5, Linux 6.18.64, 5 logical CPUs, in an AI-assisted verification environment, not the student's Windows computer. All six files were compared using git hash-object against the GitHub blob SHAs at the tested commit:
+1cd7e20201774cc450734ff9e1265c5b96184b72 disaster_search.py
+2834aa2f0db05e941644724b4fbd30ecb0960b4b test_disaster_search.py
+8872bd8882c91000d2bb8cc314e2081a2a521086 benchmark_search.py
+67ddf720e9791dc04c5909a6994f10012697d4bd data/fema_records.json
+89dad2fd800322aaabde1a5a1796a1c5e789944a data/nhc_records.json
+70e5becc748f19936dc110be6296de7594f50e42 data/noaa_records.json
+
+SHA-256 of the verification inputs:
+0c40c5782e98ee65f5cf8818d2cfd9a57805e532c1f2ed3950759eef3d0f234d  disaster_search.py
+2924fc13df11a324028c2dc9ae7b6126113b09d09161c25f9da64d4c02b136bc  test_disaster_search.py
+608d72f2d430f61030e9c92397afbb6756a9b9921c28e2daf83ebf39521234bc  benchmark_search.py
+ea3d2baccb51a5f1c76aaa1254edeb4ae87359777348efbc7d9c1c89018ca71d  data/fema_records.json
+5c8d934960698e0bc092eb2519c1ca16d67058de467a86d32c3129134375ced2  data/nhc_records.json
+05f3dd1762da5048efc39ee5cfb5ee563c1072c766ba6ff4b804d0954dbd3f8e  data/noaa_records.json
+
+Commands executed in the directory containing the Python files:
+python disaster_search.py "What information is available about Hurricane Sandy?"
+python disaster_search.py "What information is available about Hurricane Sandy?" --slow-source FEMA --delay-ms 700
+python -m unittest -v test_disaster_search
+python benchmark_search.py
+
+The adjacent text files contain the actual captured stdout/stderr of those commands. The separate github-ci.txt contains selected lines from the successful hosted workflow. The final document/README commit is not the tested code commit; rerun if implementation or fixtures change.

@@ -1,0 +1,19 @@
+test_all_sources_unavailable (test_disaster_search.BoundaryTests.test_all_sources_unavailable) ... ok
+test_attribution_and_duplicates (test_disaster_search.BoundaryTests.test_attribution_and_duplicates) ... ok
+test_available_zero_matches (test_disaster_search.BoundaryTests.test_available_zero_matches) ... ok
+test_concurrent_request_ids (test_disaster_search.BoundaryTests.test_concurrent_request_ids) ... ok
+test_input_boundaries (test_disaster_search.BoundaryTests.test_input_boundaries) ... ok
+test_malformed_source (test_disaster_search.BoundaryTests.test_malformed_source) ... ok
+test_missing_source_and_recovery (test_disaster_search.BoundaryTests.test_missing_source_and_recovery) ... ok
+test_shared_deadline (test_disaster_search.BoundaryTests.test_shared_deadline) ... ok
+test_fema_timeout (test_disaster_search.SearchTests.test_fema_timeout) ... 
+FEMA timeout: 7 expected records; partial=True; fixture files unchanged
+ok
+test_normal_search (test_disaster_search.SearchTests.test_normal_search) ... 
+normal search: 10 expected records; partial=False; fixture files unchanged
+ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 3.354s
+
+OK

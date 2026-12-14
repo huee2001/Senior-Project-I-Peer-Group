@@ -1,0 +1,22 @@
+Data: synthetic local fixtures; not live archive records.
+Event: Hurricane Sandy
+
+NOAA: 4 matches
+FEMA: 3 matches
+NHC: 3 matches
+
+Partial: no
+
+Results (10):
+- Hurricane Sandy Event Summary | NOAA:N001 | 2012-10-29 | https://example.org/fixture/noaa/n001
+- Hurricane Sandy New York Coastal Event | NOAA:N002 | 2012-10-29 | https://example.org/fixture/noaa/n002
+- Hurricane Sandy Wind Event | NOAA:N003 | 2012-10-29 | https://example.org/fixture/noaa/n003
+- Hurricane Sandy Flood Event | NOAA:N004 | 2012-10-30 | https://example.org/fixture/noaa/n004
+- Hurricane Sandy Disaster Declaration | FEMA:F001 | 2012-10-30 | https://example.org/fixture/fema/f001
+- Hurricane Sandy Public Assistance Record | FEMA:F002 | 2012-11-01 | https://example.org/fixture/fema/f002
+- Hurricane Sandy Recovery Record | FEMA:F003 | 2012-11-05 | https://example.org/fixture/fema/f003
+- Hurricane Sandy Research Report: New York Impacts | NHC:H001 | 2013-01-15 | https://example.org/fixture/nhc/h001
+- Hurricane Sandy Research Report: Recovery | NHC:H002 | 2013-02-12 | https://example.org/fixture/nhc/h002
+- Hurricane Sandy Research Report: Infrastructure | NHC:H003 | 2013-03-04 | https://example.org/fixture/nhc/h003
+
+Elapsed: 3.73 ms

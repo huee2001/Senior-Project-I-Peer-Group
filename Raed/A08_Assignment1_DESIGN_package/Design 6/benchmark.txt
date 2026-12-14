@@ -1,0 +1,76 @@
+DISASTER SEARCH BENCHMARK
+Environment: Linux-6.18.64-x86_64-with-glibc2.41
+Python: 3.13.5
+Logical CPUs: 5
+Workload: same 20 queries in each condition; 3 synthetic JSON fixtures, 30 records
+Timing: perf_counter, search_event call to returned response, milliseconds
+Excludes CLI startup, rendering, and any background worker completion after return.
+Order: normal baseline first, delayed FEMA second; no separate warmup.
+SHA256 disaster_search.py: 0c40c5782e98ee65f5cf8818d2cfd9a57805e532c1f2ed3950759eef3d0f234d
+SHA256 benchmark_search.py: 608d72f2d430f61030e9c92397afbb6756a9b9921c28e2daf83ebf39521234bc
+SHA256 data/noaa_records.json: 05f3dd1762da5048efc39ee5cfb5ee563c1072c766ba6ff4b804d0954dbd3f8e
+SHA256 data/fema_records.json: ea3d2baccb51a5f1c76aaa1254edeb4ae87359777348efbc7d9c1c89018ca71d
+SHA256 data/nhc_records.json: 5c8d934960698e0bc092eb2519c1ca16d67058de467a86d32c3129134375ced2
+
+BASELINE: all sources available, no artificial delay
+Q01 | What information is available about Hurricane Sandy? | 2.62 ms | PASS | 10 records
+Q02 | Show me reports about Hurricane Sandy. | 1.66 ms | PASS | 10 records
+Q03 | Find records about Superstorm Sandy. | 1.00 ms | PASS | 10 records
+Q04 | What studies mention HURRICANE SANDY? | 0.99 ms | PASS | 10 records
+Q05 | What records exist for Hurricane Katrina? | 1.21 ms | PASS | 6 records
+Q06 | Find information about Hurricane Katrina. | 1.27 ms | PASS | 6 records
+Q07 | Show me Hurricane Katrina reports. | 0.89 ms | PASS | 6 records
+Q08 | Show me records for Hurricane Harvey. | 0.76 ms | PASS | 4 records
+Q09 | What information is available on Hurricane Harvey? | 0.94 ms | PASS | 4 records
+Q10 | Find Hurricane Harvey reports. | 1.11 ms | PASS | 4 records
+Q11 | Find reports about Hurricane Ian. | 0.76 ms | PASS | 3 records
+Q12 | What records are available for Hurricane Ian? | 0.91 ms | PASS | 3 records
+Q13 | Show me Hurricane Ian information. | 0.75 ms | PASS | 3 records
+Q14 | I need reports about the Camp Fire. | 0.64 ms | PASS | 4 records
+Q15 | What information is available about the Camp Fire? | 0.90 ms | PASS | 4 records
+Q16 | Find Camp Fire records. | 0.91 ms | PASS | 4 records
+Q17 | What studies mention the Northridge earthquake? | 0.88 ms | PASS | 3 records
+Q18 | Find records about the Northridge earthquake. | 0.99 ms | PASS | 3 records
+Q19 | Show me Northridge earthquake reports. | 0.76 ms | PASS | 3 records
+Q20 | Find information about   Hurricane Sandy. | 0.78 ms | PASS | 10 records
+Completed: 20/20
+Correct: 20/20
+Unsuccessful outcomes: 0
+Correct within 2000 ms: 20/20
+Minimum: 0.64 ms
+Maximum: 2.62 ms
+Mean: 1.04 ms
+Median: 0.91 ms
+
+ADVERSE: FEMA artificially delayed 700 ms; configured timeout 500 ms
+Q01 | What information is available about Hurricane Sandy? | 502.37 ms | PASS | 7 records
+Q02 | Show me reports about Hurricane Sandy. | 500.69 ms | PASS | 7 records
+Q03 | Find records about Superstorm Sandy. | 500.44 ms | PASS | 7 records
+Q04 | What studies mention HURRICANE SANDY? | 500.46 ms | PASS | 7 records
+Q05 | What records exist for Hurricane Katrina? | 502.02 ms | PASS | 4 records
+Q06 | Find information about Hurricane Katrina. | 502.66 ms | PASS | 4 records
+Q07 | Show me Hurricane Katrina reports. | 500.46 ms | PASS | 4 records
+Q08 | Show me records for Hurricane Harvey. | 500.68 ms | PASS | 2 records
+Q09 | What information is available on Hurricane Harvey? | 502.99 ms | PASS | 2 records
+Q10 | Find Hurricane Harvey reports. | 501.72 ms | PASS | 2 records
+Q11 | Find reports about Hurricane Ian. | 500.42 ms | PASS | 2 records
+Q12 | What records are available for Hurricane Ian? | 500.57 ms | PASS | 2 records
+Q13 | Show me Hurricane Ian information. | 501.18 ms | PASS | 2 records
+Q14 | I need reports about the Camp Fire. | 500.80 ms | PASS | 3 records
+Q15 | What information is available about the Camp Fire? | 500.73 ms | PASS | 3 records
+Q16 | Find Camp Fire records. | 500.50 ms | PASS | 3 records
+Q17 | What studies mention the Northridge earthquake? | 506.01 ms | PASS | 2 records
+Q18 | Find records about the Northridge earthquake. | 500.66 ms | PASS | 2 records
+Q19 | Show me Northridge earthquake reports. | 500.47 ms | PASS | 2 records
+Q20 | Find information about   Hurricane Sandy. | 500.88 ms | PASS | 7 records
+Completed: 20/20
+Correct: 20/20
+Unsuccessful outcomes: 0
+Correct within 2000 ms: 20/20
+Minimum: 500.42 ms
+Maximum: 506.01 ms
+Mean: 501.33 ms
+Median: 500.71 ms
+
+Difference in mean response time: 500.30 ms
+Q1 applies only to the normal baseline. This is a local fixture benchmark, not live archive performance.
