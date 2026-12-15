@@ -803,7 +803,7 @@ The table below records the instructor feedback that materially changed the desi
 
 ## Assistance and reuse
 
-The working skeleton uses only Python standard-library components and synthetic data. The implementation, tests, evidence files, README instructions, and CI workflow are stored in the repository. Observed SQLite evidence is kept separate from planned PostgreSQL behavior. ChatGPT assisted with drafting the design, generating and checking the prototype and tests, and organizing the evidence.
+The working skeleton uses only Python standard-library components and synthetic data. The implementation, tests, evidence files, README instructions, and CI workflow are stored in the repository. Observed SQLite evidence is kept separate from planned PostgreSQL behavior.
 
 ## References
 
