@@ -3,14 +3,14 @@
 **Author:** Ibsan Hossain  
 **Course:** CSC 59866  
 **Selected project and option:** B2 - Reliable Data Exchange for Integrated Justice Records; generalized as a data-migration system  
-**Current assignment:** 5  
-**Assignment 5 presentation:** December 7, 2026  
-**Last updated:** December 7, 2026  
-**Document status:** Assignment 5 - working path and recorded evidence; GitHub CI passed
+**Current assignment:** 6 - Final reconciled design and continuation package  
+**Assignment 6 presentation:** December 14, 2026, 6:30 p.m.  
+**Last updated:** December 14, 2026  
+**Document status:** Final Semester I design package; working evidence preserved and Semester II continuation plan added
 
 # Progress note
 
-For Assignment 5, I implemented a command-line migration path that generates synthetic employee rows, divides them into 100-row batches, transforms them with one or two worker processes, saves results transactionally in SQLite, and reconciles IDs and mapped values. The normal 1,000-row run completed without missing, duplicate, or mismatched records. In the selected B0004 adverse test, a controlled failure after row 37 left zero batch rows after rollback, and retry succeeded. GitHub Actions passed both automated tests. Five 100,000-row trials per worker count showed two workers were 2.50% slower at the median, so the proposed 25% improvement was not met. No new Assignment 3 or 4 feedback has been received. Next, I will test PostgreSQL transactions and investigate the performance bottleneck before adding the web interface and change tracking.
+For Assignment 6, I reconciled all twelve sections around the Semester I implementation, the recorded evidence, and the instructor feedback received after Assignment 3. The supported path remains synthetic employee records -> 100-row batches -> one or two worker processes -> serialized SQLite batch transactions -> reconciliation. The normal 1,000-row run and the B0004 row-37 rollback/retry test remain the main observed correctness evidence, and the recorded CI check passed both automated tests. The 100,000-row benchmark is preserved honestly: two workers were 2.50% slower at the median, so the proposed 25% improvement was not met in this prototype. Assignment 3 feedback is now explicitly resolved where possible: the alternatives are compared using the same application-work standard, persistent state ownership is named, the batch response shape is consistent, and the committed-but-reply-lost recovery rule is specified using the saved batch record. The repository now has one current `DESIGN.md`; the older competing design drafts named in the feedback are no longer present. No new instructor or peer feedback was received after Assignment 5. Section 11 adds diagnosis, recovery, PostgreSQL change impact, Semester II milestones with dependencies and completion criteria, and responsible-design risks. PostgreSQL, the web upload/mapping interface, concurrent destination writes, and file-based change tracking remain Semester II work.
 
 # Contents
 
@@ -115,13 +115,13 @@ Apache Spark provides an existing example of dividing larger processing work int
 - A web interface will be part of the completed Semester II product, even though the first core prototype can temporarily use fixed input and mapping to test distributed behavior.
 - The exact web framework and the detailed change-tracking data structures can be finalized later.
 
-## Six-week contribution
+## Completed Semester I contribution
 
-During this six-week design period, I will define the bounded core migration capability that the Semester II system will implement. The focus is the path from structured source data to a mapped destination schema, followed by dividing the migration into smaller units of work that can be assigned to multiple workers and loaded into a destination database.
+During Semester I, I defined and implemented a bounded core migration capability that the Semester II system can continue. The implemented path uses synthetic employee records with the same fields as the planned CSV input, one fixed mapping, batches of at most 100 rows, one or two worker processes for transformation, transactional destination loading in SQLite, controlled failure/retry behavior, and final reconciliation.
 
-The design also keeps the larger product requirements visible: a web interface for upload and mapping, progress and error monitoring, and limited file-based change detection.
+The completed Semester I contribution establishes the core correctness boundary before the larger product is connected. It demonstrates that a normal 1,000-row run can be fully reconciled and that a selected pre-commit batch failure can roll back to zero final rows and be retried without duplicate destination IDs.
 
-The bounded first working path is smaller: 1,000 synthetic CSV rows, one fixed mapping, 100-row batches, exactly two workers, destination loading, and reconciliation. This smaller path is intended to prove the core processing and correctness behavior before the surrounding web and change-tracking features are connected.
+The web upload/mapping interface, PostgreSQL destination, concurrent destination writers, richer monitoring, and limited file-based change detection are not claimed as implemented Semester I behavior. They remain part of the Semester II continuation plan in Section 11.
 
 ## Semester II scope
 
@@ -174,27 +174,27 @@ The requirements below describe the **completed Semester II system**. The first 
 | F1 | The completed system must accept a valid CSV file through the web interface, identify its source fields, and reject an unsupported or malformed input before migration begins. | Upload a valid CSV and confirm that its field names are shown. Then provide an invalid input and confirm that migration does not begin. | Sections 4-6 |
 | F2 | Before migration begins, the user must be able to map the required source fields to the fields expected by the destination schema. | Using the employee example, map `employee_number`, `full_name`, and `hire_date` to the required destination fields and confirm that the approved mapping is saved for the run. | Sections 4-6 |
 | F3 | After the mapping is confirmed, the system must divide the migration into batches and process the source records through one or more workers while producing records that follow the destination schema. It must identify records or batches that fail. | Run a known synthetic dataset, confirm the expected batches are created, and compare successful and failed results with the expected output. | Sections 4-7; T1 |
-| F4 | The user must be able to monitor migration status and errors and view a final summary containing total, completed, rejected/failed, missing, and duplicate results. | Run a controlled migration and confirm that progress/error information changes during processing and that the final totals match the actual results. | Sections 4-7; T1-T3 |
+| F4 | The user must be able to monitor migration status and errors and view a final summary containing total, completed, rejected/failed, missing, and duplicate results. | Run a controlled migration and confirm that progress/error information changes during processing and that the final totals match the actual results. | Sections 4-7; T1 and T3; final status in Section 10 |
 | F5 | When a newer version of previously migrated source data is provided, the completed system should identify new or changed records so unchanged records do not need to be processed again. | Use an original file and a second version containing an unchanged record, a changed record, and a new record. Confirm that the changed and new records are identified for later processing. | Later Semester II |
-| C1 | Every record reported as successfully migrated must match the approved field mapping and transformation rules and must be accounted for exactly once. | Compare the source IDs, rejected IDs, and destination records with known expected results. | Sections 6-7; T1-T2 |
+| C1 | Every record reported as successfully migrated must match the approved field mapping and transformation rules and must be accounted for exactly once. | Compare the source IDs, rejected IDs, and destination records with known expected results. | Sections 6-7; T1 and T3 |
 | C2 | One initial migration failure unit is one batch of at most 100 rows. If a worker or database failure occurs before commit, zero destination rows from that batch are committed. A successful retry must not create duplicate IDs. | Simulate a failure after writing row 37 of a 100-row batch but before commit. Confirm that 0 rows remain after rollback. Retry the complete batch and confirm all expected IDs appear once. | Sections 7-10; T3 |
-| Q1 | **Proposed target:** On the same computer, the same 100,000-row synthetic CSV and transformations will be run five times with one worker and five times with exactly two workers. After resetting the destination between runs, the median two-worker throughput should be at least 25% higher in records per second while still satisfying C1 and C2. | Record elapsed time and throughput for every run. Compare the median one-worker and two-worker results and perform reconciliation after each run. | Section 10; initial SQLite benchmark completed, target not met; PostgreSQL evaluation planned |
+| Q1 | **Proposed target:** On the same computer, the same 100,000-row synthetic employee workload and transformations will be run five times with one worker and five times with exactly two workers. After resetting the destination between runs, the median two-worker throughput should be at least 25% higher in records per second while still satisfying C1 and C2. | Record elapsed time and throughput for every run. Compare the median one-worker and two-worker results and perform reconciliation after each run. | Section 10; initial SQLite benchmark completed, target not met; PostgreSQL evaluation planned |
 
-## First-prototype requirement subset
+## Semester I implementation subset
 
-The first core prototype concentrates on the part of the requirements needed to test the distributed migration path:
+The implemented Semester I prototype concentrates on the part of the requirements needed to test the distributed migration path:
 
-- CSV input with known required fields,
+- generated in-memory employee records with the same fields as the planned CSV input,
 - one fixed employee mapping instead of interactive web mapping,
 - 100-row batches,
-- exactly two workers,
-- PostgreSQL as the planned destination,
-- row rejection,
+- one-worker and two-worker execution modes,
+- SQLite as the temporary local destination,
+- row rejection logic,
 - batch rollback/retry behavior,
-- progress/error information at the coordinator level, and
-- reconciliation for loaded, rejected, missing, and duplicate IDs.
+- command-line batch/final status information, and
+- reconciliation for loaded, rejected, missing, duplicate, and mismatched records.
 
-The Assignment 5 CLI uses generated in-memory rows with the same CSV field structure and SQLite instead of PostgreSQL. CSV file import is not exposed through the current CLI. The web upload/mapping interface and F5 change tracking will follow the core path.
+CSV file import is not exposed through the current CLI. PostgreSQL, the web upload/mapping interface, and F5 change tracking are deferred to Semester II.
 
 ## Inputs and outputs
 
@@ -239,24 +239,24 @@ Under the first name-splitting rule, `Cher` does not provide the expected first-
 
 # 3 Alternatives and selected solution
 
-The alternatives are compared against the same overall migration product. The distributed-processing choice does not remove the web interface, mapping, monitoring, or later file-based change-tracking requirements.
+The alternatives are compared against the same overall migration product. **All three approaches still need the same surrounding application work** for web upload, user-approved mapping, user-facing monitoring, reconciliation, and file-based change tracking. The main difference is how the processing stage is implemented. This corrects the Assignment 3 comparison feedback so the custom option is not given credit for application features that would also have to be built around the baseline or Spark.
 
-| Approach | Useful behavior | Main limitation |
-|---|---|---|
-| Single-worker ETL baseline | One worker can read, transform, load, and reconcile records in order. It is simpler and provides a baseline for Q1. The same web mapping and monitoring layer could still be placed around it. | All processing is sequential and may become slow for larger datasets. Change tracking and monitoring still require application logic. |
-| Custom multi-worker migration system | The migration can be divided into smaller jobs processed by multiple workers. The same focused application can contain the web UI, field mapping, progress/error monitoring, reconciliation, and later file-based change tracking. | The design must explicitly handle batch assignment, failures, retries, duplicate work, coordination, and job size. |
-| Apache Spark | Spark already supports parallel processing of structured data and could handle the large-data processing portion. | Spark is a general-purpose processing framework rather than the complete migration product. The web mapping interface, user-facing progress/error reporting, destination rules, reconciliation, and file-based change tracking still require separate application logic. |
+| Approach | Processing behavior | Application work still required | Main limitation |
+|---|---|---|---|
+| Single-worker ETL baseline | One worker reads, transforms, loads, and reconciles records sequentially. It provides the Q1 baseline. | Build the web upload/mapping layer, progress/error reporting, reconciliation presentation, and file-based change tracking around the sequential processor. | Processing is sequential and may become slow for larger datasets. |
+| Custom multi-worker migration system | The application divides migration work into batches and transforms batches with multiple worker processes. | Build the same web upload/mapping, user-facing monitoring, reconciliation presentation, and file-based change tracking, plus custom batch coordination/retry logic. | The project must implement and verify worker coordination, batch identity, retries, duplicate prevention, and safe destination writes. |
+| Apache Spark | Spark supplies a mature parallel-processing engine for the transformation stage. | Build the same migration application layer for upload/mapping, user-facing monitoring, destination rules, reconciliation, and file-based change tracking, then integrate that layer with Spark. | Spark adds framework/deployment complexity and can hide the small coordination mechanisms this project is intended to study. |
 
 ## Comparison against the same requirements
 
 | Requirement area | Single-worker baseline | Custom multi-worker system | Apache Spark |
 |---|---|---|---|
-| F1-F2: web input and field mapping | Can support through application logic. | Built into the same migration application. | Requires a separate application layer around Spark. |
-| F3: processing | Sequential. | Divides batches among workers. | Strong parallel-processing support. |
-| F4: progress/error monitoring | Must be added. | Can be designed directly into the migration system. | User-facing monitoring still requires separate application logic. |
-| F5: file-based change detection | Must be added. | Can be included in the same file-based workflow. | Must be added separately for uploaded files. |
-| C1-C2: correctness and failure behavior | Simpler to coordinate. | Requires explicit batch coordination and retry rules. | Migration-specific destination rules still need to be designed. |
-| Q1: throughput improvement | Baseline only. | Initial SQLite comparison measured a 2.50% decrease with two workers; PostgreSQL evaluation remains planned. | Designed for parallel processing but may add unnecessary complexity for this project. |
+| F1-F2: web input and field mapping | Requires migration-application UI and validation work. | Requires the same UI/validation work; it connects to the custom coordinator. | Requires the same UI/validation work in an application layer around Spark. |
+| F3: processing | Sequential transformation/loading path. | Custom batch splitting and multi-worker transformation. | Spark supplies parallel task execution, but migration-specific transforms and destination rules still must be configured. |
+| F4: progress/error monitoring | Requires application monitoring/reporting work. | Requires the same user-facing monitoring work plus coordinator/batch state reporting. | Requires the same user-facing monitoring work plus translation of Spark/job state into migration-specific status. |
+| F5: file-based change detection | Requires application change-detection logic. | Requires the same change-detection logic in the custom application. | Requires the same change-detection logic before or around Spark processing. |
+| C1-C2: correctness and failure behavior | Simpler because work is sequential, but transactions, uniqueness, rejection accounting, and reconciliation are still required. | Requires those same migration rules plus explicit batch identity, retry, and concurrency rules. | Requires those same migration rules plus careful integration with Spark task retries and destination transactions. |
+| Q1: throughput comparison | Baseline only. | Initial SQLite comparison measured a 2.50% decrease with two workers; PostgreSQL evaluation remains planned. | Parallel execution is available, but whether it benefits this bounded workload would still need an equal-workload benchmark. |
 
 ## Selected solution
 
@@ -313,7 +313,7 @@ Accepted for the first path. Reconsider the batch size after performance and res
 
 # 4 Architectural design
 
-The long-term Semester II architecture still includes the web UI, interactive mapping, PostgreSQL, monitoring, reconciliation, and later file-based change tracking. Assignment 5 implements only the smallest working path needed to exercise F3, F4, C1, and C2.
+The long-term Semester II architecture still includes the web UI, interactive mapping, PostgreSQL, monitoring, reconciliation, and later file-based change tracking. The implemented Semester I prototype contains only the smallest working path needed to exercise F3, part of F4, C1, and C2.
 
 ## Target Semester II architecture
 
@@ -321,7 +321,7 @@ The long-term Semester II architecture still includes the web UI, interactive ma
 
 *Figure 2. Target Semester II system architecture.*
 
-## Assignment 5 working path
+## Implemented Semester I working path
 
 The implemented walking skeleton is smaller than Figure 2:
 
@@ -335,7 +335,7 @@ The command-line program can use one or two worker processes. Workers perform th
 
 ![Context view of the migration prototype](assets/context_view.png)
 
-*Figure 3. Earlier prototype context. The Assignment 5 working path uses a command-line entry point and SQLite instead of the web/PostgreSQL boundary.*
+*Figure 3. Earlier prototype context. The implemented Semester I working path uses a command-line entry point and SQLite instead of the web/PostgreSQL boundary.*
 
 ## Responsibilities and communication
 
@@ -351,7 +351,7 @@ The command-line program can use one or two worker processes. Workers perform th
 
 **Reconciler - implemented:** compares expected source IDs with loaded/rejected IDs and reports missing IDs, duplicates, and mapped-value mismatches.
 
-**Web Interface / interactive mapping / PostgreSQL / file change tracker - incomplete or deferred:** these remain part of the larger Semester II product but are not claimed as Assignment 5 evidence.
+**Web interface / interactive mapping / PostgreSQL / file change tracker - deferred to Semester II:** these remain part of the larger product and are not claimed as implemented Semester I evidence.
 
 ## Saved state
 
@@ -364,26 +364,42 @@ The implemented SQLite database saves:
 
 Reconciliation is computed after the run and printed rather than stored as its own persistent table. The fixed mapping is represented by the constant mapping ID rather than a separate mapping table in this walking skeleton.
 
+## Persistent ownership and source of truth
+
+Assignment 3 feedback asked which component owns mappings, rejected rows, run status, and batch status, especially after a coordinator restart. The final design makes that boundary explicit:
+
+| State | Semester I source of truth | Owner/writer | Restart consequence | Semester II direction |
+|---|---|---|---|---|
+| Run identity/status and worker count | SQLite `migration_runs` | Coordinator | Committed run metadata survives, but automatic resume is not implemented. | PostgreSQL stores durable run state and resume/recovery metadata. |
+| Batch identity, payload hash, counts and status | SQLite `batches` | Coordinator | A committed `completed` batch can be distinguished from an uncommitted/failed batch. | PostgreSQL keeps the same durable batch identity and later adds a safe claim/lease field for concurrent writers. |
+| Destination employee rows | SQLite `employees` | Coordinator transaction | Committed destination rows survive coordinator restart. | PostgreSQL becomes authoritative destination storage. |
+| Rejected rows and reasons | SQLite `rejected_records` | Coordinator transaction | Committed rejection records survive coordinator restart. | PostgreSQL stores rejected-record evidence with the run/batch. |
+| Mapping identity | `migration_runs.mapping_id` plus the code constant `employee-fixed-v1` | Coordinator/code | The ID survives, but the full mapping definition is not independently persisted, so automatic resume is intentionally unsupported. | Persist the user-approved mapping definition and make it immutable for the run. |
+| Source rows / transformed batch payload | Memory during the current CLI run | CLI / workers | These are not durable enough to resume an unexpected process crash automatically. | Persist a source-file reference/hash and enough batch metadata to reconstruct pending work safely. |
+| Final reconciliation totals | Computed from source rows plus SQLite contents | Reconciler | Not stored as an authoritative report in Semester I. | Persist a final reconciliation/report record after verification. |
+
+Therefore, **SQLite is the Semester I source of truth for committed run, batch, destination, and rejection state**. The coordinator is not itself the durable authority. However, because source input and the complete mapping definition are not persisted, the current prototype deliberately does not claim crash-resume support. A restart can inspect committed state, but Semester II must add the missing durable inputs before automatic continuation is safe.
+
 ## Where parts run
 
 The command-line coordinator and one or two worker processes run on one computer. SQLite is a local file on that computer. The benchmark therefore measures this local walking skeleton only; it is not evidence of production multi-machine behavior.
 
-## Build, reuse, simulate, incomplete, and blocked
+## Final build, reuse, simulation, and deferred status
 
-| Status | Assignment 5 item |
+| Status | Final Semester I item |
 |---|---|
 | Built | batching, fixed transformation, worker-process execution, coordinator persistence, reconciliation, failure injection, benchmark command |
 | Reused | Python standard library, `concurrent.futures`, `sqlite3`, hashing/CSV utilities, GitHub Actions runner configuration |
 | Simulated | worker/database-style failure after row 37 and before commit |
-| Incomplete | PostgreSQL path, concurrent destination writes, interactive mapping, web monitoring |
-| Deferred | file-based change tracking, extra input formats, production authentication, multi-machine deployment |
+| Deferred to Semester II | PostgreSQL path, concurrent destination writes, interactive mapping, web monitoring |
+| Deferred to Semester II | file-based change tracking, extra input formats, production authentication, multi-machine deployment |
 | Verified | hosted GitHub Actions check passed both automated tests on December 7, 2026 |
 
 # 5 Component design and interfaces
 
 ## Component responsibility table
 
-| Component | Assignment 5 responsibility | Input | Output or state change |
+| Component | Semester I implementation responsibility | Input | Output or state change |
 |---|---|---|---|
 | CLI / test driver | Start normal, adverse, or benchmark run | row count, worker count, optional failure point | console result and evidence files |
 | Batch Splitter | Divide validated rows | source rows | batches of 1 to 100 rows |
@@ -394,7 +410,7 @@ The command-line coordinator and one or two worker processes run on one computer
 
 ## Critical operation - PROCESS_BATCH
 
-The logical critical operation remains `PROCESS_BATCH`, linked to F3, F4, C1, and C2. In the Assignment 5 implementation it spans two stages: a worker transforms the batch, and the coordinator persists the transformed result.
+The logical critical operation remains `PROCESS_BATCH`, linked to F3, F4, C1, and C2. In the implemented Semester I path it spans two stages: a worker transforms the batch, and the coordinator persists the transformed result.
 
 ### Input
 
@@ -408,14 +424,38 @@ payload_hash: SHA-256 of normalized source rows
 
 ### Output
 
+The batch-level interface uses one consistent count-based response shape. It does **not** return `loaded_ids` or the full rejected-row list in the success response. Those details remain in persistent tables and are used by reconciliation.
+
+Successful first completion:
+
 ```text
-status: completed, failed, or batch_identity_conflict
-loaded_count
-rejected_count
-batch_id
+status: completed
+batch_id: B0004
+loaded_count: 100
+rejected_count: 0
+reused_saved_result: false
 ```
 
-The run-level output also contains elapsed time, throughput, total rows, loaded rows, rejected rows, missing IDs, duplicate IDs, and mapped-value mismatches.
+Successful repeat after the batch was already committed, such as when the completion reply was lost:
+
+```text
+status: completed
+batch_id: B0004
+loaded_count: 100
+rejected_count: 0
+reused_saved_result: true
+```
+
+Conflicting reuse of the same batch ID with different contents:
+
+```text
+status: batch_identity_conflict
+batch_id: B0004
+```
+
+A pre-commit failure does not return a completed response. The transaction rolls back, the batch is recorded as `failed`, and the coordinator may retry the same batch.
+
+The run-level CLI output separately contains elapsed time, throughput, total rows, loaded rows, rejected rows, missing IDs, duplicate IDs, and mapped-value mismatches.
 
 ### Implemented state changes
 
@@ -430,9 +470,13 @@ The run-level output also contains elapsed time, throughput, total rows, loaded 
 
 If the controlled failure occurs before commit, SQLite rolls back the transaction. The coordinator records the batch as failed in a separate recovery update and retries the same batch identity.
 
-### Repeated and overlapping behavior
+### Repeated, lost-reply, and overlapping behavior
 
-Different batches can be transformed by two workers at the same time. Destination persistence is currently serialized by the coordinator, which avoids concurrent SQLite writers in this walking skeleton. A completed repeated batch with the same payload hash returns its saved result instead of inserting again; the same batch ID with a different hash returns `batch_identity_conflict`.
+Different batches can be transformed by two workers at the same time. Destination persistence is currently serialized by the coordinator, which avoids concurrent SQLite writers in this walking skeleton.
+
+**Committed batch but completion reply lost:** the caller/coordinator retries using the same `run_id`, `batch_id`, and payload. The persistence function looks up the durable `batches` record before inserting. If the saved payload hash matches and the saved status is `completed`, it returns the saved `loaded_count` and `rejected_count` with `reused_saved_result: true`. It does **not** insert the destination rows a second time. If the same batch ID is reused with a different payload hash, it returns `batch_identity_conflict`. This distinguishes “the batch never committed” from “the batch committed but the reply disappeared.”
+
+The lost-reply behavior is present in the current persistence logic, but the recorded Semester I evidence set does not include a separate injected lost-reply test. The dedicated overlap/lost-reply test remains an explicit verification item before concurrent destination writers are enabled.
 
 The earlier design proposed an explicit persistent in-progress batch claim for concurrent writers. That specific mechanism is **not yet implemented or tested**, because the current coordinator performs destination writes serially.
 
@@ -469,11 +513,16 @@ RUN_MIGRATION(source_rows, worker_count):
         transform each batch into accepted_rows and rejected_rows
 
     for each transformed batch at the coordinator:
-        check saved batch identity and payload hash
+        look up saved batch identity and payload hash
+        if same batch is already completed with the same hash:
+            return saved counts; do not insert again
+        if same batch ID has a different hash:
+            return batch_identity_conflict
+
         begin SQLite transaction
         insert accepted_rows
         insert rejected_rows
-        mark batch completed
+        mark batch completed with loaded/rejected counts
         commit
 
         if selected failure occurs before commit:
@@ -491,7 +540,7 @@ All transformed batches are collected from the process pool before the coordinat
 
 ![Normal and interrupted PROCESS_BATCH sequences](assets/batch_sequence.png)
 
-*Figure 4. Design target for normal and interrupted batch transactions. The Assignment 5 walking skeleton preserves the rollback/retry behavior, but the coordinator performs the SQLite transaction after the worker transforms the batch.*
+*Figure 4. Design target for normal and interrupted batch transactions. The implemented Semester I prototype preserves the rollback/retry behavior, but the coordinator performs the SQLite transaction after the worker transforms the batch.*
 
 **Normal observed path:** ten 100-row batches were transformed and committed. Reconciliation reported 1,000 loaded, 0 rejected, 0 missing, 0 duplicate, and 0 mismatch.
 
@@ -501,19 +550,20 @@ All transformed batches are collected from the process pool before the coordinat
 
 ## Adverse scenarios
 
-| Scenario | Assignment 5 status | Caller-visible or saved outcome | Recovery |
+| Scenario | Final Semester I status | Caller-visible or saved outcome | Recovery |
 |---|---|---|---|
 | Failure after row 37 before commit | **Observed** | B0004 transaction rolled back; 0 B0004 rows remained; batch recorded failed before retry | retry same B0004 without resetting the database |
-| Same completed batch repeated | Implemented logic, not separately reported as Assignment 5 evidence | saved completed result is returned for the same payload hash | no second insert |
-| SQLite/database unavailable | Planned, not run | batch must not be reported completed | keep prior committed state and retry only after store is available |
+| Batch commits but completion reply is lost | **Specified and supported by current persistence logic; not separately injected in recorded evidence** | SQLite `batches` record is already `completed` with the same payload hash and saved counts | retry the same batch identity; return the saved count response with `reused_saved_result: true`; do not insert again |
+| Same completed batch repeated normally | Implemented logic, not separately reported as final observed evidence | saved completed result is returned for the same payload hash | no second insert |
+| SQLite/database unavailable | **Deferred / not exercised** | batch must not be reported completed | preserve prior committed state and retry only after store access is restored; automatic crash resume is not implemented |
 
 ## Misuse cases
 
-The CSV-reading helper checks source headers and duplicate IDs, but CSV import is not exposed by the current CLI, which generates synthetic input. A repeated batch ID with different contents produces `batch_identity_conflict` in the persistence function. Neither misuse case was separately exercised in the recorded Assignment 5 tests.
+The CSV-reading helper checks source headers and duplicate IDs, but CSV import is not exposed by the current CLI, which generates synthetic input. A repeated batch ID with different contents produces `batch_identity_conflict` in the persistence function. Neither misuse case was separately exercised in the recorded final tests.
 
 ## Selected adverse case
 
-The selected Assignment 5 adverse test is the controlled B0004 failure after row 37. The setup, observed result, and raw output are saved in [T3 test evidence](evidence/tests.md#t3--failure-and-retry).
+The selected final adverse test is the controlled B0004 failure after row 37. The setup, observed result, and raw output are saved in [T3 test evidence](evidence/tests.md#t3--failure-and-retry).
 
 This test establishes one chosen failure boundary only. It does not establish recovery from process death, permanent database loss, a real PostgreSQL outage, or every possible ordering of concurrent work.
 
@@ -521,7 +571,7 @@ This test establishes one chosen failure boundary only. It does not establish re
 
 ## Working end-to-end path
 
-The Assignment 5 walking skeleton is implemented in [`src/migration_app.py`](src/migration_app.py). It performs a meaningful F3/F4/C1/C2 path from synthetic input through transformation, transactional persistence, retry behavior, reconciliation, and a caller-visible command-line result.
+The final Semester I prototype is implemented in [`src/migration_app.py`](src/migration_app.py). It performs a meaningful F3/F4/C1/C2 path from synthetic input through transformation, transactional persistence, retry behavior, reconciliation, and a caller-visible command-line result.
 
 The normal command is:
 
@@ -535,13 +585,13 @@ The selected adverse command is:
 python src/migration_app.py demo --rows 1000 --workers 2 --db adverse.db --fail-batch B0004 --fail-after 37
 ```
 
-Full prerequisites, commands, expected outcomes, reset behavior, and recovery instructions are in [`README.md`](README.md).
+Full prerequisites, commands, expected outcomes, reset behavior, and recovery instructions are in [`README.md`](README.md). The executable experiment/prototype script requested in the Assignment 3 feedback is [`src/migration_app.py`](src/migration_app.py); it is present in the current submission rather than only described in the design.
 
 ## Earlier feasibility result
 
-The Assignment 3 SQLite experiment used one 100-row batch, failed after row 37 before commit, and observed zero rows after rollback and 100 after retry, with no missing, duplicate, or incorrectly mapped IDs. Assignment 5 extends that earlier transaction check to a ten-batch working path with worker processes and reconciliation. The new recorded evidence is in Section 10.
+The Assignment 3 SQLite experiment used one 100-row batch, failed after row 37 before commit, and observed zero rows after rollback and 100 after retry, with no missing, duplicate, or incorrectly mapped IDs. The Semester I final prototype extends that earlier transaction check to a ten-batch working path with worker processes and reconciliation. The recorded evidence is in Section 10.
 
-## Current implementation status
+## Final Semester I implementation status
 
 | Status | Item |
 |---|---|
@@ -550,7 +600,7 @@ The Assignment 3 SQLite experiment used one 100-row batch, failed after row 37 b
 | Implemented and observed | one-worker versus two-worker 100,000-row benchmark command |
 | Reused | Python standard library, `ProcessPoolExecutor`, SQLite, GitHub Actions configuration |
 | Simulated | selected pre-commit failure after row 37 |
-| Incomplete | PostgreSQL, persistent concurrent batch-claim protocol, web upload/mapping, richer monitoring UI |
+| Deferred to Semester II | PostgreSQL, persistent concurrent batch-claim protocol, web upload/mapping, richer monitoring UI |
 | Deferred | file-based change tracking, extra formats, production authentication, multi-machine deployment |
 | Verified CI | GitHub Actions passed both automated tests; revision and output recorded in [CI evidence](evidence/ci.md) |
 
@@ -563,6 +613,8 @@ python -m unittest discover -s tests -v
 ```
 
 The hosted workflow **Ibsan migration-ci** passed on December 7, 2026, for commit `413234748f106ec7952e8ab38c6516e744aaf18c` on `main`. Both `test_normal_end_to_end` and `test_failure_after_row_37_rolls_back_then_retries` passed with `Ran 2 tests in 0.486s` and `OK`. The check ran on GitHub Actions with Python 3.13. [Recorded CI output](evidence/ci.md) · [Successful hosted run](https://github.com/huee2001/Senior-Project-I-Peer-Group/actions/runs/47931704578). The check covers the current SQLite prototype, not the planned PostgreSQL system.
+
+The implementation code used by the recorded normal test, adverse test, benchmark, and CI evidence was not changed for Assignment 6. Assignment 6 reconciles the final documentation and continuation plan, so the recorded evidence remains tied to the same tested code revision rather than being presented as a new implementation result.
 
 # 10 Testing and verification
 
@@ -594,9 +646,9 @@ The hosted workflow **Ibsan migration-ci** passed on December 7, 2026, for commi
 
 **Raw evidence:** [T3 test evidence](evidence/tests.md#t3--failure-and-retry).
 
-## Remaining planned tests
+## Unsupported or deferred tests
 
-The earlier T2 concurrent same-batch claim test is still planned because the current SQLite implementation serializes destination persistence at the coordinator instead of allowing concurrent writers. T4 invalid-row behavior is implemented by the transformation rule but was not selected as one of the two required Assignment 5 observed tests.
+The earlier T2 concurrent same-batch claim test remains deferred because the current SQLite implementation serializes destination persistence at the coordinator instead of allowing concurrent writers. A dedicated **committed-but-reply-lost** test is also still planned: commit B0004, suppress or discard the completion response, repeat the same batch identity and payload, and verify that the saved completed counts are returned with no second insert. The current persistence logic supports that lookup/reuse path, but it is not presented as recorded Semester I test evidence. T4 invalid-row behavior is implemented by the transformation rule but was not selected as one of the recorded final observed tests.
 
 ## Actual benchmark and baseline
 
@@ -617,32 +669,96 @@ Every benchmark run still reported 100,000 loaded, 0 rejected, 0 missing, 0 dupl
 
 **Recorded benchmark environment:** python=3.13.5; implementation=CPython; os=Linux 6.18.64; machine=x86_64; cpu_count=5; sqlite=3.46.1.
 
+## Final requirement-to-evidence traceability
+
+| Requirement | Final Semester I status | Evidence or limitation | Semester II work needed |
+|---|---|---|---|
+| F1 - CSV upload and validation | **Deferred** | `read_csv` contains header/duplicate checks, but the CLI generates input and does not expose file upload. | Add web/CLI file selection, run malformed/unsupported-input tests, and preserve the accepted source file identity for the run. |
+| F2 - interactive field mapping | **Deferred** | The prototype uses fixed mapping ID `employee-fixed-v1`. | Add a user-approved mapping interface and persist an immutable mapping record for each run. |
+| F3 - batch processing and transformation | **Implemented and observed** | T1 and T3 use 100-row batches and one/two worker-process transformation. | Repeat after PostgreSQL integration and later with concurrent destination loading. |
+| F4 - monitoring and final summary | **Partially implemented and observed** | CLI prints batch outcomes and final loaded/rejected/missing/duplicate/mismatch counts; no browser monitoring UI exists. | Add persistent progress/error events and a web status/report view. |
+| F5 - file-based change detection | **Deferred** | No change-tracking implementation is claimed. | Compare source keys plus a stable record hash/version between file revisions and test unchanged/changed/new records. |
+| C1 - correct mapping and exactly-once accounting | **Implemented and observed for the SQLite prototype** | T1/T3 finish with zero missing, duplicate, and mismatch counts; destination IDs are unique per run. | Re-run the same checks with persisted user mapping and PostgreSQL. |
+| C2 - pre-commit rollback and duplicate-free retry | **Implemented and observed for the SQLite prototype** | T3 fails B0004 after row 37, observes zero final B0004 rows, retries, and finishes with zero duplicates. The persistence logic also reuses a saved completed result when the same batch/hash is repeated after commit. | Reproduce the same transaction boundary in PostgreSQL and add both the deferred concurrent same-batch test and a dedicated committed-but-reply-lost test. |
+| Q1 - two-worker throughput target | **Measured; target not met** | Five 100,000-row trials per mode gave 33,438.24 records/s median for one worker and 32,601.45 for two workers. | Profile the bottleneck, move to PostgreSQL/representative work, then repeat the controlled baseline comparison before claiming a speed benefit. |
+
 # 11 Operation maintenance and future work
 
 ## Startup and normal run
 
-From the `Ibsan_Hossain` project directory, run:
+From the `Ibsan_Hossain` project directory, use Python 3.13. The prototype uses only the Python standard library. Run the automated tests first:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Both tests should pass. Then run the normal path:
 
 ```bash
 python src/migration_app.py demo --rows 1000 --workers 2 --db normal.db
 ```
 
-Use Python 3.13; no third-party packages are needed. A healthy run ends with zero missing, duplicate, and mismatch counts. If one of those counts is nonzero, the run should not be treated as a successful migration result.
+A healthy run ends with `loaded: 1000`, `rejected: 0`, `missing: 0`, `duplicate: 0`, and `mismatch: 0`. The command also reports elapsed time and throughput. Full reproduction instructions are in [`README.md`](README.md).
 
-## Recovery for the selected failure
+## Diagnosis
 
-Run the documented adverse command from `README.md`. The failure is injected before commit, so SQLite rolls back B0004. The program checks that zero B0004 destination rows remain and retries the same batch. This recovery keeps earlier successfully committed batches; deleting the whole database would be a clean reset, not recovery evidence. If the process stops unexpectedly or SQLite becomes unavailable, preserve the database and error output for inspection. Resume after a process crash is not implemented. Restore access to the store, then start a new independent test with a fresh database path and verify reconciliation. The demo replaces the database at its specified path, so do not use a database containing evidence that must be preserved.
+If the prototype does not produce the expected result, diagnose it in this order:
 
-## Main risks and next actions
+1. **Confirm the environment.** Run from the `Ibsan_Hossain` directory with Python 3.13 and no third-party dependencies.
+2. **Run the automated tests.** A failing normal test indicates that the end-to-end path or reconciliation changed. A failing adverse test indicates that the rollback/retry boundary changed.
+3. **Read the final reconciliation counts.** Any nonzero `missing`, `duplicate`, or `mismatch` count is a correctness failure, not only a performance problem. Preserve the console output and database file before changing code.
+4. **Check the adverse observation.** The selected failure test must report `rows_after_rollback: 0`. A nonzero value means the batch transaction boundary is no longer satisfying C2.
+5. **Treat throughput separately from correctness.** A slower two-worker result does not make a correct run incorrect. Compare performance only with the same row count, batch size, transformation, worker counts, reset procedure, and machine environment.
 
-| Risk or limitation | Current evidence | Next action |
+The SQLite tables `migration_runs`, `batches`, `employees`, and `rejected_records` contain the saved state needed to inspect which run and batch reached a final state. The current prototype does not include a separate diagnostic UI.
+
+## Recovery
+
+For the supported B0004 failure, run the adverse command from `README.md`. The failure occurs after 37 inserts but before commit. SQLite rolls the transaction back, the program verifies that zero B0004 destination rows remain, records the failed batch state separately, and retries the same batch identity without deleting already committed batches.
+
+If a batch **already committed but its completion reply is lost**, do not assume it failed and do not create a new batch ID. Retry the same `run_id`, `batch_id`, and payload. The coordinator checks the persistent `batches` record and payload hash first. A saved `completed` record returns the stored counts with `reused_saved_result: true`; the destination rows are not inserted again. This is the designed recovery rule for the Assignment 3 lost-reply case.
+
+If SQLite becomes unavailable or the Python process terminates unexpectedly, automatic resume is **not implemented**. Preserve the database and console output for diagnosis. After restoring access, start a new independent run with a fresh database path and verify reconciliation before treating the migration as successful. This is a documented limitation rather than a claim of crash recovery. Semester II should add durable source/mapping information plus persistent run/batch claims so completed, failed, and safe-to-retry work can be distinguished after restart.
+
+## Likely Semester II change and impact analysis
+
+The first major change should be replacing the local SQLite destination with PostgreSQL while preserving the same 100-row transaction boundary.
+
+| Area | Effect of the PostgreSQL change | Required verification |
 |---|---|---|
-| Two workers do not improve the current simple path | observed median was 2.50% lower | profile worker/process overhead and repeat later with PostgreSQL or a more representative transformation workload |
-| SQLite differs from planned PostgreSQL | SQLite normal/adverse path passes | implement the same transaction boundary in PostgreSQL and rerun T1/T3 |
-| Concurrent destination writers are not exercised | coordinator serializes SQLite writes | implement/test the persistent batch-claim protocol before claiming same-batch concurrency safety |
-| Web and mapping layers are absent | explicitly incomplete | connect the proven core path to the Semester II web UI after the storage path is stable |
+| Components | Replace the SQLite persistence implementation with a PostgreSQL-backed store; the coordinator and worker transformation roles can remain. | Normal and adverse paths still reach the same caller-visible outcomes. |
+| Interfaces | `PROCESS_BATCH` can keep the same logical input/output, but database connection/configuration and error handling must be added. | Database failures are surfaced as failed work, never as completed batches. |
+| Data | Recreate `migration_runs`, `batches`, `employees`, and `rejected_records` with the same uniqueness and foreign-key intent. | Unique IDs and batch identities prevent duplicate final rows under retries. |
+| Algorithm | Keep transformation separate from the transaction. PostgreSQL can later support concurrent destination writers, but that must not be enabled until batch claiming is safe. Preserve the “lookup completed batch before insert” rule for lost replies. | Re-run T1/T3 first; then implement and run the deferred T2 same-batch overlap test and the committed-but-reply-lost test. |
+| Tests and benchmark | Existing SQLite evidence remains historical Semester I evidence, not PostgreSQL evidence. | Re-run normal/adverse tests and the one-worker/two-worker benchmark under the new environment with units and configuration recorded. |
 
-A likely Semester II change is replacing the fixed mapping with a user-approved mapping. The mapping must remain immutable for one run so a retry cannot apply different transformation rules to the same batch.
+A second later change will replace `employee-fixed-v1` with a user-approved mapping. That mapping must be persisted and immutable for one run so a retry cannot apply different transformation rules to the same batch.
+
+## Semester II continuation milestones
+
+| Milestone | Depends on | Completion criteria |
+|---|---|---|
+| M1 - PostgreSQL parity | Semester I schema, C1/C2 transaction rules, current tests | PostgreSQL version passes the normal 1,000-row test and B0004 rollback/retry with zero missing, duplicate, or mismatch counts. |
+| M2 - real CSV upload and saved mapping | M1 and the existing CSV/mapping model | User can provide a CSV, see its fields, define the required employee mapping, save that mapping for the run, and receive a clear error for malformed/missing required fields. |
+| M3 - safe concurrent loading and performance evaluation | M1; persistent batch identity/claim design | Two destination workers cannot commit the same batch twice; the deferred overlap test and committed-but-reply-lost test pass; one-worker and two-worker benchmarks are repeated under identical conditions and reported whether positive or negative. |
+| M4 - web progress, errors, and reconciliation report | M1-M3 run/batch states | User can see run progress, failed/rejected work, and a final report whose totals agree with database reconciliation. |
+| M5 - limited file-based change tracking | M2 stable source keys and saved mapping | Given an original and newer source file, the system identifies unchanged, changed, and new records; only changed/new records are selected for later processing in the defined test. |
+
+The milestones are intentionally ordered so the web interface does not hide an unverified storage/retry path and performance work does not proceed without correctness checks.
+
+## Major risks and responsible-design considerations
+
+| Risk or responsibility | Why it matters | Response |
+|---|---|---|
+| Silent data corruption or incorrect mapping | A fast migration is not useful if records are missing, duplicated, or transformed incorrectly. | Keep reconciliation, unique IDs, immutable per-run mapping, explicit rejection reasons, and C1/C2 tests as release gates. |
+| Sensitive source data | Real migration data may contain personal or justice-related information. | Continue development with synthetic data; do not log unnecessary source contents; add authentication/access controls before any real-data use; do not claim the classroom prototype is approved for production records. |
+| Unsafe retry/concurrency behavior | Multiple workers, retries, or lost replies can create duplicates or inconsistent state if ownership is unclear. | Use persistent batch identity/hash, database uniqueness, and saved completed results; implement both the T2 overlap test and committed-but-reply-lost test before enabling concurrent destination writers. |
+| Misleading performance claims | The Semester I two-worker benchmark was slower, and a local machine is not a production distributed system. | Preserve negative results, record units/environment, compare identical workloads, and make no speed or scale claim until new measurements support it. |
+| Scope growth | Web UI, PostgreSQL, monitoring, concurrency, and change tracking can exceed one semester if built at once. | Follow M1-M5 dependencies and require each completion criterion before expanding to the next dependent capability. |
+
+## Final Semester I limitations
+
+The completed Semester I prototype supports a reproducible local correctness path, not the complete product. PostgreSQL, interactive web mapping, concurrent destination loading, crash resume, richer monitoring, file-based change tracking, production authentication, and multi-machine deployment remain unsupported or deferred. The benchmark also does not establish a performance advantage for two workers. These limits are intentionally preserved so Semester II starts from evidence rather than assumptions.
 
 # 12 Revision history and references
 
@@ -655,20 +771,27 @@ A likely Semester II change is replacing the fixed mapping with a user-approved 
 | November 22, 2026 | Selected the custom multi-worker approach, defined 100-row batches, architecture, interface, and feasibility spike. | Assignment 3. |
 | November 30, 2026 | Added records, pseudocode, normal/interrupted traces, failure/misuse cases, planned tests, and measurement method. | Assignment 4. |
 | December 6-7, 2026 | Implemented the CLI working path, normal/adverse tests, benchmark and README. Reconciled Sections 4-8 with SQLite/coordinator persistence, recorded the unmet throughput target, and verified the hosted GitHub Actions run. | Assignment 5; [test evidence](evidence/tests.md), [benchmark](evidence/benchmark.md), [CI evidence](evidence/ci.md). |
+| December 11-15, 2026 | Reconciled the final twelve-section design, incorporated the previously received Assignment 3 grading feedback, added final requirement-to-evidence status, diagnosis and recovery procedures, PostgreSQL change-impact analysis, Semester II milestones/dependencies/completion criteria, and responsible-design risks. Corrected comparison fairness, persistent state ownership, response shape, lost-reply recovery, and repository continuity without changing the tested implementation. | Assignment 6 final package; recorded Assignment 5 implementation evidence remains tied to the unchanged code revision. |
 
 ## Feedback incorporated
 
-| Prior feedback or direction | Assignment 5 response | Status / remaining action |
-|---|---|---|
-| Generalize beyond justice records. | Sections 1 and 4 retain the general migration product and use synthetic employee data. | Addressed in design; web product remains planned. |
-| Narrow the first working path. | Sections 4 and 9 implement the fixed mapping, 1,000 rows, 100-row batches and local workers. | Working SQLite path; PostgreSQL and CSV import remain incomplete. |
-| Tie distributed work to a specific migration stage. | Sections 4-7 identify overlapping worker transformations and serialized coordinator writes. | Transformation implemented; concurrent destination loading untested. |
-| Define the C2 failure unit. | Sections 6-10 specify a 100-row maximum transaction and record the row-37 rollback/retry. | Observed in SQLite; repeat in PostgreSQL. |
-| Fix the worker count and repeat method for Q1. | Section 10 records five trials each with one and two workers, equal workload and median throughput. | Initial benchmark completed; 25% target not met. |
-| Defer F5 until the core path works. | Sections 1, 4 and 11 keep file-based change tracking in Semester II. | Deferred as planned. |
-| Maintain one evolving DESIGN.md. | Assignment 5 updates the existing document with relative links to code and evidence. | Addressed. |
+The table below records the instructor feedback that materially changed the design. The Assignment 3 source/date is stated explicitly as requested in that grading feedback.
 
-**Assignment 3 and 4 feedback status:** No new instructor feedback has been received for these checkpoints. The earlier feedback above remains the basis for the current revisions. Any later feedback will be recorded with the corresponding design changes.
+| Source / date | Feedback item | Section(s) changed | Final response | Status |
+|---|---|---|---|---|
+| Earlier instructor direction, Assignments 1-2 | Generalize beyond justice records. | Sections 1, 3, 4 | Kept the published justice opportunity as motivation but designed a general migration product and used synthetic employee data. | Resolved for design. |
+| Earlier instructor direction, Assignments 1-2 | Narrow the first working path and tie distributed work to a specific migration stage. | Sections 1, 2, 4, 7, 9 | Limited Semester I to batch transformation/loading/reconciliation with fixed mapping, 1,000 rows, 100-row batches and local workers. | Resolved for Semester I boundary. |
+| **Instructor — Assignment 3 grading feedback, received after the Nov. 22, 2026 Assignment 3 submission** | Compare the custom system, baseline and Spark using the same standard; do not treat application features as built in only for the custom option. | **Section 3** | Rewrote the alternatives so all three require the same surrounding upload/mapping/monitoring/reconciliation/change-tracking application work; only their processing approach differs. | **Resolved.** |
+| Instructor — Assignment 3 grading feedback, received after Nov. 22, 2026 submission | Identify who owns mappings, rejected rows, run status and batch status, and name the source of truth after coordinator restart. | **Sections 4 and 6; Section 11 recovery** | Added the persistent-ownership/source-of-truth table. SQLite is authoritative for committed run, batch, destination and rejection state; mapping identity is stored, while the full mapping/source payload is not durable enough for automatic crash resume. Semester II PostgreSQL responsibilities are explicit. | **Resolved for design; crash resume remains intentionally deferred.** |
+| Instructor — Assignment 3 grading feedback, received after Nov. 22, 2026 submission | Make the declared success response match the example. | **Section 5** | Standardized on a count-based batch response: `status`, `batch_id`, `loaded_count`, `rejected_count`, and `reused_saved_result` for completed results. No success response claims to return full ID/rejection lists. | **Resolved.** |
+| Instructor — Assignment 3 grading feedback, received after Nov. 22, 2026 submission | Define what happens when a batch commits successfully but its completion reply is lost. | **Sections 5, 7, 8, 10** | The caller retries the same run/batch identity and payload. The durable completed batch record and payload hash distinguish this case from rollback; the saved counts are returned with `reused_saved_result: true` and no second insert. | **Specified and supported by current persistence logic; dedicated injected lost-reply evidence remains open for Semester II verification.** |
+| Instructor — Assignment 3 grading feedback, received after Nov. 22, 2026 submission | For every feedback item, include source/date, section changed and resolution status. | **Section 12** | Replaced the generic feedback table with this source/date/section/status table. | **Resolved.** |
+| Instructor — Assignment 3 grading feedback, received after Nov. 22, 2026 submission | Retire competing earlier design drafts so there is one current design. | Repository organization / README / Section 12 | The current `Ibsan_Hossain` folder uses `DESIGN.md` as the single current design. The two superseded draft filenames named in the feedback are no longer present. The candidate background and problem-understanding paper remain as distinct supporting documents, not competing designs. | **Resolved.** |
+| Instructor — Assignment 3 grading feedback, received after Nov. 22, 2026 submission | Restore the experiment script so readers can repeat the feasibility check. | **Section 9 and README** | The executable prototype/experiment is `src/migration_app.py`, with exact normal, adverse, test and benchmark commands in the README. | **Resolved.** |
+| Earlier instructor direction, Assignments 2-3 | Define the C2 failure unit and fix the worker-count/repeat method for Q1. | Sections 2, 3, 6, 10 | Uses a batch of at most 100 rows as the transaction/failure unit; benchmark records five one-worker and five two-worker trials with the same workload. | Resolved; the 25% performance target was not met and remains honestly reported. |
+| Earlier instructor direction | Defer file-based change tracking until the core path works and maintain one evolving DESIGN.md. | Sections 1, 4, 11, 12 | F5 remains a Semester II milestone; the same `DESIGN.md` is updated rather than creating a new competing design file. | Resolved as a planning/continuity decision. |
+
+**Final feedback status:** The Assignment 3 grading feedback above is now incorporated. No new instructor or peer feedback was received after Assignment 5, so Assignment 6 does not invent additional feedback. The only intentionally open Assignment 3 item is a dedicated injected test of the committed-but-reply-lost scenario; the recovery rule and current lookup/reuse behavior are specified, but that scenario is not mislabeled as recorded Semester I evidence.
 
 ## Open questions
 
@@ -676,7 +799,7 @@ A likely Semester II change is replacing the fixed mapping with a user-approved 
 |---|---|---|
 | Will PostgreSQL change the rollback/retry behavior observed with SQLite? | PostgreSQL is the planned Semester II destination. | implement the same 100-row transaction and rerun T1/T3 |
 | Can two workers become beneficial with a more representative storage/transform workload? | the current measured median was 2.50% slower with two workers | profile the current path, then repeat under PostgreSQL and/or a heavier justified transformation |
-| Does the persistent batch-claim design prevent same-batch overlap with concurrent writers? | current coordinator serialization avoids rather than exercises that race | implement and run the earlier T2 overlap test |
+| Does the persistent batch-claim design prevent same-batch overlap and lost-reply retries from duplicating work with concurrent writers? | current coordinator serialization avoids the race, and lost-reply behavior is not separately injected in recorded evidence | implement and run the T2 overlap test plus the committed-but-reply-lost test |
 
 ## Assistance and reuse
 
@@ -700,4 +823,4 @@ The working skeleton uses only Python standard-library components and synthetic 
 
    https://docs.python.org/3/library/concurrent.futures.html
 
-5. CSC 59866 course materials. *Software Project Design Handbook* and *Design Document Template*, Fall 2026. Used for the Assignment 5 walking-skeleton, CI, test, benchmark, and evidence requirements.
+5. CSC 59866 course materials. *Software Project Design Handbook* and *Design Document Template*, Fall 2026. Used for the Assignment 5 working-path evidence and the Assignment 6 final reconciliation, reproducibility, maintenance, and continuation requirements.
