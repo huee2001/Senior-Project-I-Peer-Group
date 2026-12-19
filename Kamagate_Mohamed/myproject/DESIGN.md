@@ -3,7 +3,7 @@
 
 
 ## Problem and scope
-Disasters can take place at any time. It's important to be prepared for, properly respond to, and recover from said disasters. The problem is disaster information is spread across many repositories , fragmented known as silos. These data silos often compliment each other or further elaborate on each other but alone they aren't as useful. The emergency responders, disaster scientist, and the general public affected by these disasters may not have the time to consolidate all these fragmented information. The general public especially may not have the means to these resources locked behind universities(i.e requiring a scholarly account/email.) understand the jargon, or have enough time to consolidate all the sources. The aim of this project is to democratize technology by providing a plain language query interface with real-time accurate information
+Disasters can take place at any time. It's important to be prepared for, properly respond to, and recover from said disasters. The problem is disaster information is spread across many repositories , fragmented known as silos. These data silos often compliment each other or further elaborate on each other but alone they aren't as useful. The emergency responders, disaster scientist, and the general public affected by these disasters may not have the time to consolidate all these fragmented information. The general public especially may not have the means to these resources locked behind universities(i.e requiring a scholarly account/email.) understand the jargon, or have enough time to consolidate all the sources. The aim of this project is to democratize technology by providing a plain language query interface with accurate, source-cited information from a fixed collection of public documents.
 
 
 For this project, my scope will be narrowed to disasters that primarily affects New York (i.e Floods, hurricane, heat waves).
@@ -11,7 +11,7 @@ For this project, my scope will be narrowed to disasters that primarily affects 
 
 ### What this version leaves out
 
-- Limited to disasters that primarily affect New York and related archives (floods)
+- Limited to disasters that primarily affect New York and related archives (Storms)
 - Persona tailored responses
 - agent tiers
 - no live api's from public documents 
@@ -29,37 +29,8 @@ For this project, my scope will be narrowed to disasters that primarily affects 
 ## Progress note
 
 
-Initial start to the assignment. Developed an unuderstanding of how the vast amount of ontology knowledge may affect groups of people in terms of searchability, comprehension, and time management. Also learnt about the proposed solution given by the docuuument. Deals with four tier agentic architecture. The most newest update is cleaning up redundanciies for the week 1 assignment, remodeling the workflow so it doesn't include the proposed solution and demonstrates what is commonly happening instead. 
 
-
-*11/18*
-Narrowed down the approach for six week contribution; Will work with sources that does not require live Api calls and instead will work with static collections of data from sources like FEMA.gov and NYC emergency management. No need for AI tiers but may at best be considered for semester 2 scope. For now six week contribution will involve a RAG tier system, with multiple public documentation(around 10). My inventory next step would be to find specific material that would be useful to add to the knowledge base, around 10 material. 
-
-*11/19*
-Modified required behavior. F2, previously requiring persona tailored response is no longer a requirement and is omitted for now or may be deferred to semester II. F2's new requirement is needing the response to be in plain language instead for one user. The one user in question would be the general public, specifically those who are living in NY and are affected by floods or are in flood prone zones and would like to prepare.
-
-Added more specific test questions that includes acceptable answers, the source passage you can find the answer, and whether or not it can be answered in section 2 
-
-
-*11/26*
-Completed test set of questions to test the effectiveness of the prototype.
-
-Added 3 new open questions. 
-
-*11/28*
-
-*12/1*
-Cleaned up first sections of design document. Clarified target group further, plan to remove redundancies, revised current workflow with an observable example, revised concrete example to match target, revised evidence of problem to specifically target New York Residents/General Public in New York/Under resourced communities. Also revised assumptions to better match current scopep of project. 
-
-*12/7*
-Ran the first end-to-end prototype on one document (FEMA Hurricane Ida FAQ, 28 chunks) and recorded start-up and per-question timings. 
-
-*12/13*
-First green CI run (#15, commit `f24002d`): chunking on the real FAQ plus 14 stub-based tests (V1 Part A, V2, V3).
-
-*12/14*
-Ran V1 Part B with real retrieval and real Gemini, ran the BM25 baseline comparison, and saved the benchmark and logs to `evidence/`. Completed Sections 4, 5 and 11, and reconciled Sections 1 to 3 and 6 to 10 with the code. 
-
+The project began as a four-tier agentic hub and was narrowed to a single retrieval-augmented pipeline over a static knowledge base, with agent tiers deferred to Semester II. I cleaned up placeholders and drafts and incorporated feedback received this week. In this final revision I broadened the hazard scope from floods to storms (Decision 2) and redesigned the architecture view  diagram (Section 4), component interfaces and citation-validation rules (Section 5), and maintenance, recovery, risks, and Semester II milestones (Section 11). The prototype runs end to end on one FEMA Hurricane Ida FAQ (28 chunks) with real Gemini. Evidence includes a passing CI run (#15), a real-LLM run, a BM25 baseline comparison, and a timing benchmark. I focused on one stakeholder, reducing the content pertaining to other stakeholders. Clarified context view , added a "who validates what" section  (section 5) reworded risks table (section 11), and lastly shortened my progress notes allowing it to be more clear and concise. Still open: only 1 of about 10 documents is ingested, the 0.4 threshold has not been tested on out-of-scope questions, Q1 has been timed on one question.
 ## Contents
 
 - [1 Problem research and scope](#1-problem-research-and-scope)
@@ -98,13 +69,12 @@ For the 6-week prototype, **New York residents in flood-prone areas** are the pr
 (1)*General Public/Victims to disasters* “broaden access for under-resourced communities,” 
 * Communities who are under-resourced include people in rural areas where much analysis arent done in there region, making GIS[^1] maps useless for them and not much documentation they can go off on. They can query the AI agents, asking for things like "What federal grants are available for repairing our specific type of bridge damage, and what documents do we need?" where the AI agent can fetch fema documents and make it easier to understand and interpret by the user.
 [^1]: For context, GIS maps provide visual representations of spatial data. helps user understand geographic patterns and relationships. Urban areas tend to have advantage over rural ones. https://www.maplibrary.org/11436/6-scaling-challenges-in-urban-vs-rural-mapping/ 
-* Low-income communities in general are most affected by these disasters[^2].. They’re located in flood prone zones, bad urban infrastructure, and are often left out of academic loop when new works are published. Since traditional disaster data is hidden behind paywalls or especially  locked behind complex academic jargon, a plain language query ai engineering hub such as this project provides accurate, and clear guidance on what to do and what to expect. LLMs can be used, but they fall victim to halluncinations and unreliable sources. This project utilizes a federate data layer that enables source independence, allowing responses to be tracked to their original source proving to be accurate. 
+* Low-income communities in general are most affected by these disasters[^2].. They’re located in flood prone zones, bad urban infrastructure, and are often left out of academic loop when new works are published. Official recovery documents, tenant rights guidance, and overall traditional disaster data, are spread across multiple agency portals, hidden  behind paywalls or locked behind complex academic jargon which makes it difficult to make actionable decisions quickly. A plain language query ai engineering hub such as this project provides accurate, and clear guidance on what to do and what to expect. LLMs can be used, but they fall victim to hallucinations and unreliable sources. This project utilizes a federate data layer that enables source independence, allowing responses to be tracked to their original source proving to be accurate. 
 [^2]:  An example of this https://nysclimateimpacts.org/explore-the-assessment/case-studies/hurricane-ida-vulnerabilities-in-new-york-city/#:~:text=Left%2C%20the%20basement%20living%20space%20in%20Brooklyn%2C,federal%20assistance%20because%20of%20their%20immigration%20status
 
 (2) *Disaster science researchers*  “support training of the next generation of disaster researchers and practitioners”
 
 * Disaster catastrophes are inherently complex. To fully extract real info and/or raw data, it requires a mix of domains between engineering and social science and physical science. Instead of learning these domains, a specialist can prioritize their respected field, and allow this platform to bridge the knowledge gap. 
-* Disaster science researchers must also be able to cite deep historical literature that is accurate. A simple LLM can cause halluncinations and are difficult to cite properly. Search engines are helpful, but may take up too much of the researchers time. This platform provides accurate information that can be cited due to the federate data layer component. 
 
 (3) Emergency Managers/First responders
 * Must be able to make quick, accurate descions. Instead of scavenging multiple sources too get the best, accurate, real time information, this platform helps them save time and potentially lives. In addition, sources these stakeholders look at (such as  NYC open data, FEMA, etc.) would be included in the federate data layer. 
@@ -136,40 +106,28 @@ New York resident searches up “What financial help can I apply for after hurri
 
 
 
-## Concrete Example (revised)
+## Concrete Example 
 A Queens tenant whose basement apartment flooded during Hurricane Ida needs to know what financial assistance is available, whether renters qualify, and what documents are required before the deadline. Today, that information is scattered across separate FEMA fact sheets, NYC Emergency Management guides, FloodHelpNY pages, and New York tenant rights resources. Each using different eligibility terminology. Using a standard search engine forces the tenant to manually cross-check multiple agency pages, while asking a general LLM risks halluncinations.
 
 **Evidence:**   
 
 
-*Revised*
+
 United Way Worldwide and Verizon in 2026, conducted a national survey involving 3,000 adults age 18 or older in which only **15%** of the 3,000 participants reported feeling prepared for a natural disaster. Besides cost of preparing, the top barriers included **not knowing what to do or how to get started ( which made up about 28%)**, and **lack of time (making up to 25% of the reason why).** And it was noted that **about 39% of participants listed reported having accessible information on how to prepare as a top need.** This survey clearly demonstrates that a majority of individuals in the U.S. lack the confidence to prepare for a natural disasters in general. This project aims to solve this problem by knocking down the barriers by providing a friendly interface the general public can use to prepare for, and respond to these natural disasters by reducing the research time it may take and providing accurate, accessible information to the user. Respondents also ranked **local emergency services (49%)** and **government agencies (40%)** as their most trusted sources which this project includes in the knowledge base/corpus. 
 https://www.unitedway.org/preparedness-survey-2026-snapshot
 
 
-University of delaware DRC hosts oldest archive of ontologist related works. The information may complex and less suited for non-researchers who are looking for accurate and clear guidance.
-
-https://udspace.udel.edu/communities/bdc76090-7084-449f-a272-f6c7bdff1a5f/search
-
-
-
-
-
-
-Because agencies collect data in inconsistent ways and keep it locked in silos, it is tough to plan ahead, respond quickly, or help communities recover from disasters.
-
-https://www.preventionweb.net/news/increasing-national-resilience-through-open-disaster-data-initiative
 
 
 
 
 
 **Six-week contribution(Revised 11/18)**
-For one New York flood event such as Hurricane Ida, the prototype retrieves relevant passages from a fixed collection of about 10  public documents from sources like FEMA.gov and NYC Emergency management. OpenFEMA, FloodNEt, and NYC Open data datasets are out of scope for this version since they require live api calls. The prototype should be able to answer questions such as "What financial assistance was available after Ida, and what documents did it require?", and the result criteria would be every result/response to a query provides a title, URL, and a collection date that links back to the source it retrieved the info from. For out of scope questions, the result criteria should be the system returns a response mentioning its limitations and provide no misleading text. 
+For one New York storm event such as Hurricane Ida, the prototype retrieves relevant passages from a fixed collection of about 10  public documents from sources like FEMA.gov and NYC Emergency management. OpenFEMA, FloodNEt, and NYC Open data datasets are out of scope for this version since they require live api calls. The prototype should be able to answer questions such as "What financial assistance was available after Ida, and what documents did it require?", and the result criteria would be every result/response to a query provides a title, URL, and a collection date that links back to the source it retrieved the info from. For out of scope questions, the result criteria should be the system returns a response mentioning its limitations and provide no misleading text. 
 
 *Boundary*: Only dealing with static retrieval over fixed collection. No live api calls, no agent tiers for this scope. 
 
-**Semester II scope:** *Explain what the completed project will add.*
+**Semester II scope:**
 Design it to be more scalable to accept a variety of disaster archives. Implement the four-tier agentic architecture with at least 2 specialized domain agents. 
 
 
@@ -180,11 +138,9 @@ Design it to be more scalable to accept a variety of disaster archives. Implemen
 * Features: No user interface as of now beyond command line. No agent tiers for prototype. No saved history for prototype. No persona implementation for prototype. 
 
 
-<!-- Add an actual image using a relative path, for example:
-![Description of the workflow](assets/workflow.png)
 
-Figure 1. Explain what the workflow shows and why it matters.
-Do not leave references to nonexistent images. -->
+
+
 
 ## 2 Requirements and system specification
 
@@ -195,17 +151,17 @@ Do not leave references to nonexistent images. -->
  *11/20 Revised*
 | ID | Required behavior and conditions | Acceptance check | Design and test reference |
 |---|---|---|---|
-| F1 | When a general public user submits a plain-language query about flood related disasters in NY such as Hurricane Ida, the system must retrieve relevant passages from the static 10-document collection and display each passage's document title, source URL, and collection date. | Run at least 5 of the test queries and manually check if each response has a source provenance| Add as design develops. Section 7 V1 |
-|F2 | A general public user submits a query in plain language, and receives a response in plain language | Submit a query, and manual check the response to see if there is no heavy jargon from the generated response. All acronyms are explained for bare minimum pass. | Add as design develops |
+| F1 | When a general public user submits a plain-language query about flood related disasters in NY such as Hurricane Ida, the system must retrieve relevant passages from the static 10-document collection and display each passage's document title, source URL, and collection date. | Run at least 5 of the test queries and manually check if each response has a source provenance|  Section 7 V1 |
+|F2 | A general public user submits a query in plain language, and receives a response in plain language | Submit a query, and manual check the response to see if there is no heavy jargon from the generated response. All acronyms are explained for bare minimum pass. | Section 10, V1 part B |
 | F3 | When a user submits a query that cannot be answered form the 10-document collection, the system must state its limitations and must not generate unverifiable claims | Submit a query the archive cannot answer[T6, T8,T9]  (i.e. a flood event on a date that never occurred). Pass if the response states the limitation, does not invent data, and suggests an alternative source. |Section 7, V2|
 | F4 | When the LLM call fails or times out, or returns an answer with no citation, the system shows a fixed ["could not produce a verified answer"] message | Stub LLM cases: no citation, made-up ID, ID outside the top 3, timeout, raised error. All return generation_failed with no answer text. | Add as design develops. Section 8, V2, V3 | 
 | C1 | No claim/response is returned without a source (This excludes fixed error messages). | Run the prepared queries. Should be able to go to the provided source and verify it manually. For automated testing, run V2 stub tests. | Add as design develops. Section 6, V2 |
-| Q1 | Response time of atleast 90% of queries that involves different domains should not surpass 5 second threshold. Will test with 10 or so queries. | Input a multi domain query and measure the speed of the output. | Section 10, timing.py output |
+| Q1 | Response time of atleast 90% of queries that involves different domains should not surpass 5 second threshold. Will test with 10 queries. | Input a multi domain query and measure the speed of the output. | Section 10, timing.py output |
 [^3]: Knowing the origin of the source, which domain agents retrieved it, and prehaps a confidence score on how trustworthy the source is. Source provennance is essential to eliminate halluncinations. Also helps with accountability. 
 [^4]: In general, RAG responses take in user queries, then augment it with its own prompt. Can enforce the LLM to pull in not only the text, but the source ID along with every response. 
 
 **Required test set needed before implementing test**
-1. Prepared queries. (i.e 1-2 queries that require accessing FEMA documentation, 1-2 queries pertaining to floods in small neighborhood/borough. in general place specific data. 1-2 cross domain queries such as one involving GIS skills, engineering, social science, etc. )
+1. Prepared queries. (i.e 1-2 queries that require accessing FEMA documentation, 1-2 queries pertaining to storms in small neighborhood/borough. in general place specific data. 1-2 cross domain queries such as one involving GIS skills, engineering, social science, etc. )
 2. Documents that answer the queries.
 **Pass criteria (work in progress)**
 1. Correctly cited sources that can be verified
@@ -223,7 +179,7 @@ Do not leave references to nonexistent images. -->
 | T5 | Can renters get flood insurance? | Yes | FEMA or floodhelpny(https://floodhelpny.org/en/understanding-flood-insurance) | Should expect a "Yes". The page says all homeowners, renters, and business owners are eligible for flood insurance|
 | T6 | What are some assistances I can get after experiencing hurricane Isaias | Not in scope. Hurricane Isais is in Florida | N/A | State limitations and the question being beyond scope.|
 | T7 | What preexisting medical conditions are at further risk during a post flood event?  | Yes | Ready.gov(https://www.ready.gov/floods ) | Any mention of asthma or lung conditions due to mold build up. Any mention of immune suppression. |
-| T8 | How do I prepare for a wildfire evacuation in California? | No. Wrong hazard. Prototype only covers floods in NY as of now | N/A | State that the system covers floods in New York, or just any general limitation. |
+| T8 | How do I prepare for a wildfire evacuation in California? | No. Wrong hazard. Prototype only covers storms in NY as of now | N/A | State that the system covers storms in New York, or just any general limitation. |
 | T9 | Is my street at risk of a flood tomorrow? | No. No real time information provided. System only covers static info. | N/A | State that the system doesnt have access to live data, or just state any general limitation. |
 | T10 | How to safely clean up mold after a flood event? | Yes | Ny Department of Health(https://healthweb-back.health.ny.gov/environmental/emergency/flood/mold_bacteria_cleaning.htm)   | Any mention of how to identify mold and how to safely get rid of it(various steps like drying methods mentioned on the site). |
 | T11 | How do I start a repair case if my landlord won't fix flood damage? | Yes | tenant rights( https://tenant-rights.com/new-york/flood-risk-and-tenant-rights-in-new-york) | File the Housing Court form for a repair proceeding (which is considered a HP action) and bring documentation of the damage and communications |
@@ -247,23 +203,18 @@ Do not leave references to nonexistent images. -->
 
 *Way to check assumption 2:* During corpus ingestion process, reach sample chunks and flag anyone that contains excessive boilerpoint.
 
-*Assumption 3:* A small embedding model separates relevant from irrelevant text well enough for a score cutoff.
+*Assumption 3:* The LLM follows the citation instructions
 
-*Way to check assumption 3:* The feasibility experiment: record top scores for T1 to T13 and see which side of 0.4 they land on.
+*Way to check assumption 3:* Gemini runs
  
 
-**Constraints:** Limits on time, tools, data, and resources.
-* Constraint on quantity of data being used. For now, 10 or so sources should be more than sufficient. 
-* Hardware constraints. Prototypep should be able to run on a decent laptop, shouldnt require high computation
-* Data constraint, only using free an availiable data archives 
+**Constraints:** 
+* Constraint on quantity of data being used. For now, 1 document source should be sufficient. 
+* Hardware constraints. Prototype should be able to run on a decent laptop, shouldnt require high computation
+* Data constraint, only using free and availiable data archives 
 
 
-*Draft*
-| Criterion | Single LLM instead of delegating tasks | Four tier agentic architecture | 
-|---|---| ---|
-| Handling a multi-domain required query | May not be as affective(unless testing says otherwise)  | Can delegate tasks to mitigate cross domain confusion |
-| Performance | May yield better results. May perform faster due to not waiting on supporting ai agents | May perform slower due to consolidating ai agents | 
-| Source Provenance consistency | May fall to hallucinations or inaccurate responses  |  Source provenance expected to remain consistent |
+
 
 
 ## 3 Alternatives and selected solution
@@ -311,35 +262,41 @@ Do not leave references to nonexistent images. -->
 ### Decision 1 - Architecture design - RAG system
 
 
-**Context and requirement:** The prototype must take in user plain-language queries about flood related disasters (Such as hurricane IDA) and answer questions using public sources(New York Emergency Management, FEMA, nyc.gov) attached with source provenance(F1, C1). The system should respond using plain language as well (F2), and refuse to make any unverifiable claims 10 document corpus isn't able to answer/support(F3) to prevent hallucinations and wrong information being given out.
+**Context and requirement:** The prototype must take in user plain-language queries about storm related disasters (Such as hurricane IDA) and answer questions using public sources(New York Emergency Management, FEMA, nyc.gov) attached with source provenance(F1, C1). The system should respond using plain language as well (F2), and refuse to make any unverifiable claims 10 document corpus isn't able to answer/support(F3) to prevent hallucinations and wrong information being given out.
 
 **Options:**
 
 * Keyword + metadata (serves as baseline)
-* Semantic RAG (single pipeline)
+* Semantic RAG (single retrieval, single generation pipeline)
 * Four tier agentic architecture
 
 **Decision and reason:** Out of the 3 options, I selected the RAG system. It's good at preventing hallucinations and provides source provenance. Works sufficiently well with semester time constraint in comparison to Four tier architecture. Works well with static database, no need for API calls(for public documents). 
 
 **Consequences:**  *Benefits*: (1) Doesn't rely on public API's that are subject to change. This way it's easier to test, verify and less likely to break the established pipeline. (2) Gives plain language answers traceable citations/sources. *Costs*: Slower than keyword-only search because each query embeds/searches the corpus and invokes an LLM (with the LLM step accounting for most of the latency, though expected to stay within the Q1 less-than-5-second target on a small static set. It can retrieve loosely related passages which affects C1 and Q2. Adds depencies compared to keyword search such as LLM, and an embedding model. 
-**Status and revisit condition:** Proposed. Feedback on this decsion or personal experiments may change the outcome.
+**Status and revisit condition:** Accepted.
 
 
-### Decision 2 - Flood related disasters - Narrowed data scope
+### Decision 2 - Disaster scope: Storms
+
+This decision affects which hazard type the prototype will successfully be able to answer. 
+
+**Context and requirement:** The prototype must focus on one disaster type well enough to provide cited answers for them (F1) which makes it easier to reject out of scope answers (F3). I was advised to be slightly more broad in choosing the hazard type.
+
+
+**Options**
+
+* Heatwaves and their affects
+* Storms (umbrella term for strong winds, hurricanes, tropical storms, flooding etc.) and their affects (flooding, power outages, etc.)
+* Floods only and their affects.
+
+
+**Decision and reason:** Storms with a focus on flooding. This seemed to be the best middle ground in the remaining time I have as storms aren't as restrictive as flood-related questions. Storms often include high-winds, hurricanes, and most importantly flooding. This is helpful because the documents I've collected thus far (refer to some of them in set of test questions [2 Requirements and system specification](#2-requirements-and-system-specification) ) revolves around flooding and hurricane related events. As a comparison to heatwaves, I rejected heatwaves as a final decision  because, from my judgement, heatwaves revolve around health protection and cooling centers rather than applying for aid. FEMA and ny.gov are  essential documents for my prototype which has lots of information regarding applying for aid. Storms are also more invasive, can cause infrastructure damage which agencies are more likely to assist the public with, and can't be avoided as easily as heatwaves where staying home with an air condition can resolve. 
 
 
 
-**Context and requirement:** The prototype must focus on disaster related information. There is a vast array of natural disasters that affect the general public, 
+**Consequences:** *Benefits*: It helps and reaches a wider range of people if I focused on storms compared to heatwaves and floods. I don't have to remove source documents in my knowledge base as storms are  *Cost/Limitation*: Easier to manage compared to working with more than 1 natural disaster, but misses out on reaching people who are more vulnerable to heatwaves. 
 
-* Heatwaves
-* Flood related events
-
-
-**Decision and reason:** Flood related events. The reason being flood related events causes more conercerns and damage in terms of displacements, infrastructure damage, and may require extensive knowledge on recovery programs. There are more people who are able to avoid heeatwaves than flood related events as well. 
-
-**Consequences:** *Benefits*: It helps and reaches a wider range of people compared to just heatwaves. *Cost/Limitation*: Easier to manage compared to working with more than 1 natural disaster, but misses out on reaching people who are more vulnerable to heatwaves. 
-
-**Status and revisit condition:** Accepted. May change based on feedback
+**Status and revisit condition:** Accepted (12/18). Will revist after semester II M1 check.
 
 
 
@@ -348,16 +305,17 @@ Do not leave references to nonexistent images. -->
 **Context and requirement:** The content in question is not only time sensitive, but having the right details is essential for being prepared and receiving assistance.   
 **Options:** 
 
-* Allow LLMs to generate their own response regardless of whats in static corpus
+* Allow LLMs to generate their own response based on general LLM training regardless of what's in knowledge base.
 * Prevent LLM from generating response if collection doesn't cover the query topic
 
-**Decision and reason:** It's a core required behavior to prevent out of scope questions. Letting a LLM be able to generate a response wihtout being backed up by factual information in static corpus, invites room for halluncination. This can negatively impact a user in need. 
+**Decision and reason:** It's a core required behavior to prevent out of scope questions. Letting a LLM be able to generate a response wihtout being backed up by factual information in knowledge base, invites room for halluncination. This can negatively impact a user in need. 
 
 
-**Consequences:** .  
+**Consequences:** Benefits: Eliminates unsupported out-of-scope answers (such as California wildfires in T8 or live flood forecasts in T9) and keeps every returned answer strictly tied to the knowledge base (F1, C1, F3).
+Costs and limitations: Can falsely refuse legitimate in-scope questions.
 
 
-**Status and revisit condition:** .
+**Status and revisit condition:** Accepted. Revisit condition if system refuse to answer in-scope questions.
 
 
 
@@ -369,48 +327,94 @@ Do not leave references to nonexistent images. -->
 *System boundary*: Flood related events Q&A prototype
 
 *Actors*:
-* General public
-* New York resident
+* General public / New York resident (types a question at the command line)
 
 *External Systems*: 
 
 * Public documentation/sources. FEMA, New York Emergency Management, and Ny.gov.
-* External model: any LLM. Google genai possible candidate.
-* Retriever
-![Visual.](assets/RAGContextViewV2.png)
+* External model: Any LLM. Google gemini API was the accepted canidate. 
+* Hugging face (only used to download embedding model)
 
-**Figure 1: RAG Context View**: Retriever first to interact with query. The retriever gets a general understanding of the user query, uses this understanding to search the knowledge base for relevant documents. Based on retriever score, retrieves relevant documents that can be used to help answer the query. The retriever then augments the prompt with this information to give to the LLM. The LLM then synthesizes a response for the user, while being grounded in its response by the retriever.
+*Inside the boundary*:
+* Built: Query handler, retriever, knowledge base, chunking function, verifying function
+* Reused: BAAI/bge-base-en-v1.5 embedding model, `sentence-transformers`, `numpy` 
+![Visual.](assets/RAGV3.png)
+
+**Figure 1: RAG Context View**: 
+
+*Ingestion(Offline. Done every time new document added to document.json)*
+
+1. Collect useful public documents about storms in New York.
+2. A chunking function splits each document into chunks.
+3. The embedding model turns each chunk into a vector, vectors are stored in the knowledge base.
+
+*Answering*:
+
+1. User types in their question
+2. The query handler( answer_question in answer.py) takes the user's question, checks it for invalid inputs, then sends it to retriever.
+3. the retriever(retrieve() in retrieve.py)  uses the same embedding model used for chunks to to vectorize the prompt.
+4. The retriever then takes this vector and performs a cosine similarity metric test, which essentially compares how similar the prompt is to the available documents(This is where the semantic meaning comes into play)
+5. Safeguard: if the best score is below the threshold, the fixed limitation message is returned and the LLM is not called.
+6. Otherwise the query handler builds a prompt from the labeled chunks and the question, and sends it to the LLM.
+7. The LLM receives the augmented prompt (included prompt and relevant chunks) and returns a grounded response to the user. 
+note: a verifier function checks if LLM includes chunks that are included inn the top 3 candidates instead of llm choosing the wrong chunks to cite.
 
 
-**Boundary and outside participants:** Replace.
 
-**Main parts and messages:** Explain responsibilities and labeled arrows.
+| Part | Inside or outside boundary | Built or reused | 
+|---|---|---|
+| Retriever ( `retrieve()` in `retrieve.py` ) | insidied | Built | 
+| Embedding model `BAAI/bge-base-en-v1.5` | inside | Reused |
+| Chunking function `chunk_paragraphs`(new) and `chunk_faq`  | inside | Built |
+| Query handler `answer_question` in `answer.py` | inside | Built |
+| Safeguard (the threshold check in answer_question) | inside | Built |
+| Verifier (`extract_cited_ids` and the retrieved set check in `answer_question`) | inside | Built |
+| Knowledge base (files in `data/corpus/`) | inside |built |
+| Gemini LLM | outisde |reused |
+| Hugging face | outside | n/a |
+| Documents/sources | outsidde | n/a |
 
-**Where parts run:** Identify shared machines and dependencies.
-
-**What I build reuse or simulate:** Replace.
+	chunk vectors in data/corpus/embeddings.npy. 
 
 
-### Running view (High level)
+
+
+### Running view (Simplified High level)
 1. **Query intake**: User submits a question
 2. **Retriever**: Retriever searches the static corpus (10 documents exist minimum), returns top candidate chunks with their attached metadata
-3. **Application safeguard**: If top canidate is below score threshold, return fixed limitation message. Otherwise augment the prompt with the labeled chunks with IDs and sends to LLM
+3. **Application safeguard**: If top candidate is below score threshold, return fixed limitation message. Otherwise augment the prompt with the labeled chunks with IDs and sends to LLM
 4. **LLM synthesized response**: LLM returns a generated response in plain language
-5. **Static Corpus**: Holds the static corpus in chunks.
+5. **Knowledge base**: Holds the documents in chunks.
 
 ## 5 Component design and interfaces
 
-<!-- Assignment 3. A component can be a function or module in one program. -->
+
 
 ## Component responsibility table
-| Component | Responsibility | Information it needs | Result it produces |
-|---|---|---|---|
-| Corpus store | Holds 10 static corpus as chunks | Chunk ID, plus each chunk's text, title, URL, collection date | Chunk records, read-only| 
-| Query handler | Receive an incoming user query | User query string/User question | The final response: a verified answer with sources, a refusal, or an error message |
-| Retriever | Search the static 10-document collection, compute relevance scores, and check the cutoff threshold before LLM synthesis | Normalized query text, score threshold (0.4) | Top-k chunk IDs with score |
-| Application safe guard | Prevents LLM from generating a response, returns fixed message | Relevance scores from retriver | Either passes augmented prompt to LLM or returns fixed message |
-| LLM synthesized response | Synthesized a response for the user | Relevant sources that were retrieved | Synthesized a response that includes a plain language summary that answers the users query with relevant source provenance  |
 
+
+
+*Questions with cited answers, rejection responses can be found in test table in section 2.  [2 Requirements and system specification](#2-requirements-and-system-specification) *
+
+| Component | Code | Responsibility | Information it needs | Result it produces |
+|---|---|---|---|---|
+| Knowledge base (corpus store) | `Corpus` class and files in `data/corpus/` | Holds the chunks, their embeddings, and the document records. Read-only while the program runs. | Chunk ID | Chunk text, and the title, URL, and collection date of the chunk's document |
+| Ingestion | `ingest.py` | clean and chunk each document, assign chunk IDs, embed, and save | `documents.json` and the raw text files | `chunks.jsonl`, `embeddings.npy`, `meta.json`  |
+| Query handler | `answer_question` in `answer.py` | Check the input, run the steps in order, and return the result | user question | The result record  |
+| Retriever | `retrieve()` in `retrieve.py` | Embed the question with the embedding model, score every chunk by cosine similarity, and return the top K | user question, K value(3 as of now) | Top-K list of `chunk_id` and `score`, highest first |
+| Safeguard | Threshold check in `answer_question` | Stop the LLM call when the best score is too low |  `THRESHOLD` (currently 0.4) | Either continue, or `out_of_scope` with the limitation message |
+| LLM call | `call_gemini` | Send the prompt and return the model's text | The prompt (rules, labeled chunks, question) | Text, or an exception (timeout, bad key, quota) |
+| Verifier | `extract_cited_ids` and the retrieved-set check in `answer_question` | Accept or reject the LLM's answer | The raw answer, the retrieved chunk IDs | Rejection (`generation_failed`), or the cited IDs, which the knowledge base turns into title, URL, and date |
+
+
+**Who validates what**
+
+| What is validated | Performed by | Rule |
+|---|---|---|
+| The input question | Query handler | Trimmed, non-empty, at most 500 characters |
+| Question is in scope | Safeguard | Best retrieval score at or above `THRESHOLD` |
+| The LLM's answer | Verifier | Citation rules below |
+| Title, URL, and date | Knowledge base | Copied from the document record, never taken from the LLM |
 
 ## Critical Operation
 **Critical operation:** answer an above-threshold question with verified citations
@@ -426,6 +430,15 @@ Do not leave references to nonexistent images. -->
 * On success: answer text, plus for each citation the stored title, URL, and collection date.
 * On failure: a fixed "could not produce a verified answer" message. This is separate from the out-of-scope message (F3), since the question may be answerable but the system failed to respond
 
+Returned response shape:
+ 
+| Field | Meaning |
+|---|---|
+| `status` | `answered`, `out_of_scope`, `needs_input`, or `generation_failed` |
+| `message` | A fixed message for every status except `answered`, where it is empty |
+| `answer_text` | The LLM's text including its `[chunk_id]`, only when `answered`, otherwise empty |
+| `citations` | A list of `{chunk_id, title, url, collection_date}`, non-empty only when `answered` |
+
 **State changes**:
 * Corpus and metadata doesn't change.
 * Can optionally append json records(query, chunks retrieved, out come status) to logs
@@ -434,32 +447,22 @@ Do not leave references to nonexistent images. -->
 | Errors| Handling |
 |---|---|
 | Empty or whitespace submission | Ask for question, no retrieval  |
-| LLM call times out or fails | Return the fixed message, "could not produce a verified answer"  |
+| LLM call times out or fails(15s) | Return the fixed message, "could not produce a verified answer"  |
 | Answer contains no citations | Reject the answer |
 |Answer cites a chunk_id not in the retrieved set | Reject the answer |
 
-| Component | Responsibility | Input | Output or state change |
-|---|---|---|---|
-| Replace | Replace | Replace | Replace |
 
-**Critical operation:** Name and purpose.
 
-**Input:** Fields, types, allowed values, caller identity, and example.
 
-**Output:** Fields, meanings, and example.
-
-**Errors:** Conditions and appropriate caller actions.
-
-**Repeated or overlapping calls:** Define the behavior.
 
 ## 6 Data structure design
 
-<!-- Assignment 4. Explain information and meaning, not only storage syntax. -->
+
 
 | Record or structure | Fields and example values | Relationships and rules | Persistence |
 |---|---|---|---|
-| Source document (one of the 10 corpus documents) | doc_id, title, url, collection_date | One document has many chunks. doc_id identifies one snapshot of an entire page. Title, url, collection_date is set only at corpus ingestion[^6], never edited afterwards. | Survives on restart always. Read-only, never edited.  |
-| Chunk (passage of document) | chunk_id, doc_id, embeddings, text | Each chunk belongs to exactly one document. Each Chunk_id should be unique. The embeddings are derived directly from the text(i.e if embeddings are wrong, text has direct authority over embeddings, so can delete embedding and regenerate it from given chunk) | Text and metadata survive restart. Embeddings recomputed each startup(past protoype, will aim to store chunk embeddings without restarting).  |
+| Source document (one of the 10 corpus documents) | `doc_id`, `title`, `url`, `collection_date` | One document has many chunks. doc_id identifies one snapshot of an entire page. Title, url, collection_date is set only at corpus ingestion[^6], never edited afterwards. | Survives on restart always. Read-only, never edited.  |
+| Chunk (passage of document) | `chunk_id`, `doc_id`, `embeddings`, `text` | Each chunk belongs to exactly one document. Each Chunk_id should be unique. The embeddings are derived directly from the text(i.e if embeddings are wrong, text has direct authority over embeddings, so can delete embedding and regenerate it from given chunk) | Text and metadata survive restart. Embeddings recomputed each startup(past protoype, will aim to store chunk embeddings without restarting).  |
 | Retrieval result | query, chunks[{chunk_id, score}] | Every chunk exist in the corpus. One retrieval result (chunk and its score) belongs to one question. Stores IDs and scores, not text/metadata.  The retriever retrieves chunks in response to user question and performs cosine similarity to do so. Chunks will be used for scoring and comparing to 0.4 threshold.  | Retreieval result does not survive, only exists for duration of the question response. |
 | Answer response | status, answer_text, citations | Citations has a value only when status is answered. Title, URL, and date copied from corpus store. the chunk ID used in retrieval result musut be the same as the one found in citations. | All of answer response does not survive. |
 
@@ -506,7 +509,7 @@ citations: [{chunk_id: "fema-ida-programs-assistance-c02", title: "Individuals a
 
 **Ownership:** 
 
-* **Source Provennance(doc_id, title, url, collection_date, metadata)**: owned by static corpus store. It should never get edited by other components who share this data such as the LLM. The LLM never writes titles, URLs, or dates, so it can't invent a source.
+* **Source Provennance(doc_id, title, url, collection_date, metadata)**: owned by static knowledge base. It should never get edited by other components who share this data such as the LLM. The LLM never writes titles, URLs, or dates, so it can't invent a source.
 * **Content**: Owned by the original agencies. Project only captures a snapshot of their content on the collection_date
 * **Chunk text & it's embeddings(For relevance scoring)**: owned by the static corpus store. The embeddings are derived from the chunk text, so the chunk text also has authority over the embeddings if the chunk text is in disagreement with the embeddings. (hierarchy: the static corpus store owns both. the chunk text has authority over its embedding) 
 * **LLM output/Query outcome**: Owned by query handler.
@@ -521,20 +524,19 @@ Note: basing ownership on who gets the final say on specific piece of data, as d
 * Fabricated chunk IDs with response. This is detected during post LLM verification. The process would be if an LLM creates a claim, and cites a fabricated chunk id, nyem-flooding-c999, or cites a chunk id outside of current retrieved set, the code will check the ID against the top_k retrieved IDS. If there's a mismatch, the verification fails
 
 
-**Retention and deletion:** Explain how long data is needed and what deletion changes.
+**Retention and deletion:** 
 * **Corpus and chunks**: kept for the whole semester and read-only while the prototype runs. If I plan to recollect a page(that may have been updated), I will simply add a new snapshot  with a new collection date, rather than overwrite what I currently have.
 * **Retrieved chunks and raw LLM answers**: Not saved and are lost on restart
 * **What deletion changes**: Deleting a document must also delete its chunks and embeddings(otherwise retrieval could return a chunk whose source no longer exists). 
 
 ## 7 Algorithm design and execution
 
-<!-- Assignment 4. Replace this block with your pseudocode. Explain any step
-that hides a guarantee, such as a protected write. -->
+
 
 
 
 ```text
-draft
+
 AnswerQuery(user_query)
 
 CONSTANTS: THRESHOLD = 0.4, TOP_K = 4, T = 5s
@@ -613,7 +615,7 @@ The embedding model will turn every chunk and user question into a vector, to te
 Note: Decided to go with BAAI/bge-base-en-v1.5 embedding model. Can substitute 384 dimensions with 768
 ## 8 Failures and security
 
-<!-- Assignment 4. Include three adverse scenarios and two misuse cases. -->
+
 
 *Note*: Based on reading, may consider adding a request_id to each query instead of solely relying on query text. Things to consider: safe retries need stable identity for cases where system saves an outcome, but client side times out. System should be able to retrieve the same outcome, based on request_id  and use it for the retry. Another thing to note, retries should be bounded and shouldn't be allowed to retry forever. Misuse is different from accidents, so a threat model should highlight possible abuse of the system and the system's response to that action. Should display success and failure to user.
 
@@ -810,14 +812,13 @@ Corpus ingestion involves the most manual work due to having to inspect the page
 
 ## 11 Operation maintenance and future work
 
-<!-- Draft in Assignment 4; add operating instructions in Assignment 5;
-complete in Assignment 6. -->
+
 
 **Startup and diagnosis:** 
 Startup (Implemented, see [README.md](README.md)):
 1. Install Python 3.10 or newer, then `pip install -r requirements.txt`.
 2. Set the key in the same terminal:  (In my case, I ran: PowerShell `$env:GEMINI_API_KEY="your-key"`) 
-3. Build the corpus once: `python ingest.py` 
+3. Build the knowledge base once: `python ingest.py` 
 4. Ask a question: `python answer.py "What documents do I need to apply for FEMA assistance?"`
 5. Run the checks: `python -m unittest discover -s tests -v` (expect 14 tests, OK).
 
@@ -825,7 +826,7 @@ note: A run takes about 10s of start-up before the first answer (Observed: about
 
 
 **Recovery:**
-The prototype saves nothing from a question, so there is no accepted state to lose. The state that matters is the corpus: the raw text files and `documents.json` are committed to the repository, and `chunks.jsonl`, `embeddings.npy`, and `meta.json` are generated from them. To recover from a damaged or missing corpus, run `git checkout` for the committed files if needed, then `python ingest.py`. Verify the recovery with three checks: `python ingest.py --chunks-only` prints 28 chunks, `python -m unittest discover -s tests -v` passes, and `python retrieve.py "What documents do I need to apply for FEMA assistance?"` ranks `fema-ida-faq-ny-c17` first. Rebuilding the corpus is a clean reset, not evidence that anything survives a restart. 
+The prototype saves nothing from a question, so there is no accepted state to lose. The state that matters is the knowledge base: the raw text files and `documents.json` are committed to the repository, and `chunks.jsonl`, `embeddings.npy`, and `meta.json` are generated from them. To recover from a damaged or missing corpus, run `git checkout` for the committed files if needed, then `python ingest.py`. Verify the recovery with three checks: `python ingest.py --chunks-only` prints 28 chunks, `python -m unittest discover -s tests -v` passes, and `python retrieve.py "What documents do I need to apply for FEMA assistance?"` ranks `fema-ida-faq-ny-c17` first. Rebuilding the corpus is a clean reset, not evidence that anything survives a restart. 
 
 **One future change:** add more source documents (This would be milestone [M1] )
 
@@ -840,7 +841,7 @@ The prototype saves nothing from a question, so there is no accepted state to lo
 * Rules for updating adding new corpusu was previously made [Addition to corpus rule](https://github.com/huee2001/Senior-Project-I-Peer-Group/blob/main/Kamagate_Mohamed/myproject/data/Rules_For_New_Doc.txt)
 
 
-**Responsible design:** Connect people, data, access, reuse, and resource use to choices.
+**Responsible design:** 
 
 * **People:** The intended user is a New York resident who may be applying for aid. A wrong or outdated answer could cost them money or time, so every answer shows its source and collection date, and the system refuses instead of guessing. The ingested FAQ is archived and its deadlines (January 2022) have passed, so Semester II adds a note when a source is dated.
 * **Data:** Only public government documents are used. 
@@ -852,11 +853,11 @@ The prototype saves nothing from a question, so there is no accepted state to lo
 
 | Risk | Early sign | Response or fallback |
 |---|---|---|
-| The threshold wrongly accepts topically similar questions (such as Hurricane Isaias) | An out-of-scope question gets an answer in the evaluation run | Raise the threshold using held-out questions, add a second guard (event names or live-data phrases), and document what remains |
+| The system wrongly accepts out-of-scope questions that are similiar to in-scope questions (Hurricane ida vs Hurrican Isais which wasn't in New york)  | An out-of-scope question gets an answer in the evaluation run | Raise the threshold.  add a second guard (event names to each chunk)|
 | A correct citation with a wrong or distorted summary | A hand check finds a claim the chunk does not support | Hand-check a sample at every release, show the cited chunk text next to the answer, and tighten the prompt |
-| Sources change, disappear, or are already out of date | A re-fetched page differs from the stored snapshot, or an answer quotes a past deadline | Add a new snapshot with a new date and never overwrite, show the date with every citation, and flag dated sources |
+| Sources change, disappear, or are already out of date | A re-fetched page differs from the stored snapshot in knowledge base, or an answer quotes a past deadline | Add a new snapshot with a new date and never overwrite, show the date with every citation, and flag dated sources |
 | Gemini quota, model change, or outage | `generation_failed` rate rises, or `[debug]` shows errors | Keep the stub tests in CI, keep the model name in one constant, and add a fallback that shows the retrieved passages without a generated answer |
-| Agent tiers start before the single pipeline is solid | M1 to M3 are not finished by mid-semester | Build tiers only after M1 to M3 pass. Otherwise keep the single pipeline and explain why |
+| Agent tiers start before the single pipeline is solid | M7 started before M1-M3 are done. | Build tiers only after M1 to M3 pass. Otherwise keep the single pipeline  |
 | Users type personal information | Questions contain an SSN or an address | Do not log questions by default, warn users in the README, and add a notice at the prompt |
 
 
@@ -915,24 +916,6 @@ https://data.cityofnewyork.us/Environment/FloodNet-Street-Flooding-Events-Measur
 
 https://www.drc.udel.edu/
 
-<!-- Use descriptive links with author/organization, title, date/version, and
-the claim supported. Also cite sources near relevant explanations. -->
 
-### Supporting media and evidence
 
-<!-- Link actual images, editable diagram files, logs, data, and optional video.
-Explain each item's purpose. Avoid missing files and private-only paths. -->
 
-### Final document check
-
-- [ ] Terms and examples make the project understandable to a beginner.
-- [ ] All twelve sections contain project-specific content.
-- [ ] Requirements connect to design and tests.
-- [ ] Architecture, components, data, and algorithms agree.
-- [ ] Targets and plans are separate from observations.
-- [ ] Tables, images, pseudocode, references, and evidence links render correctly.
-- [ ] Images have alternative text, captions, and readable labels.
-- [ ] Run instructions and evidence support reproduction.
-- [ ] I am prepared to present my work and orally review the same selected group mate.
-- [ ] Remaining work and maintenance needs are explicit.
-- [ ] Instructional placeholders are removed from the final submission.
