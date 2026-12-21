@@ -860,6 +860,7 @@ The prototype saves nothing from a question, so there is no accepted state to lo
 | Agent tiers start before the single pipeline is solid | M7 started before M1-M3 are done. | Build tiers only after M1 to M3 pass. Otherwise keep the single pipeline  |
 | Users type personal information | Questions contain an SSN or an address | Do not log questions by default, warn users in the README, and add a notice at the prompt |
 
+**Main limitation**: Only ingested 1 full document
 
 *Proposed*
 | Semester II milestone | Dependency | Completion evidence | Essential or optional |
@@ -867,8 +868,8 @@ The prototype saves nothing from a question, so there is no accepted state to lo
 | M1: Ingest about 10 documents | A chunker for each layout, PDF text extraction | `documents.json` lists about 10 documents, validation passes | Essential |
 | M2: Run the full test set and re-tune the threshold | M1 | T1 to T13 each with expected and actual result, the threshold chosen on one question set and checked on a separate held-out set, and `baseline_comparison.md` regenerated | Essential |
 | M3: Prove Q1 | M1 | At least 10 timed runs across several questions with failures counted, and at least 90% at or under 5 s (`timing_output.txt`) | Essential |
-| M4: Add logging, request ID, one bounded retry, and a rate limit | M2 | Replace | Optional |
-| M5: Add persona tailored respopnse | M1, M2 |  | Optional |
+| M4: Add logging, request ID, one bounded retry, and a rate limit | M2 | Test for each behavior in CI  | Optional |
+| M5: Add persona tailored response | M1, M2 | Users receive less or more detailed responses depending on persona selected | Optional |
 | M6: Add web interface | M1, M2 | User has an actual interface instead of using command line to prompt | Essential |
 | M7: Four-tier architecture with at least 2 domain agents | M1, M2, M3  | A multi-domain question answered by two agents with citations, compared with the single pipeline on the same questions | Essential if time allows, otherwise documented as deferred |
 
