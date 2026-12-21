@@ -1,0 +1,82 @@
+[
+  {
+    "record_id": "N001",
+    "event_name": "Hurricane Sandy",
+    "title": "Hurricane Sandy Event Summary",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n001",
+    "date": "2012-10-29"
+  },
+  {
+    "record_id": "N002",
+    "event_name": "Hurricane Sandy",
+    "title": "Hurricane Sandy New York Coastal Event",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n002",
+    "date": "2012-10-29"
+  },
+  {
+    "record_id": "N003",
+    "event_name": "Hurricane Sandy",
+    "title": "Hurricane Sandy Wind Event",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n003",
+    "date": "2012-10-29"
+  },
+  {
+    "record_id": "N004",
+    "event_name": "Hurricane Sandy",
+    "title": "Hurricane Sandy Flood Event",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n004",
+    "date": "2012-10-30"
+  },
+  {
+    "record_id": "N005",
+    "event_name": "Hurricane Katrina",
+    "title": "Hurricane Katrina Event Summary",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n005",
+    "date": "2005-08-29"
+  },
+  {
+    "record_id": "N006",
+    "event_name": "Hurricane Katrina",
+    "title": "Hurricane Katrina Flood Event",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n006",
+    "date": "2005-08-29"
+  },
+  {
+    "record_id": "N007",
+    "event_name": "Hurricane Harvey",
+    "title": "Hurricane Harvey Event Summary",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n007",
+    "date": "2017-08-25"
+  },
+  {
+    "record_id": "N008",
+    "event_name": "Hurricane Ian",
+    "title": "Hurricane Ian Event Summary",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n008",
+    "date": "2022-09-28"
+  },
+  {
+    "record_id": "N009",
+    "event_name": "Camp Fire",
+    "title": "Camp Fire Event Summary",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n009",
+    "date": "2018-11-08"
+  },
+  {
+    "record_id": "N010",
+    "event_name": "Northridge earthquake",
+    "title": "Northridge Earthquake Event Summary",
+    "source_id": "NOAA",
+    "url": "https://example.org/fixture/noaa/n010",
+    "date": "1994-01-17"
+  }
+]
