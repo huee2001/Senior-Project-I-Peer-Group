@@ -1,0 +1,8 @@
+Subject to change.
+When adding a new document to corpus, data folder always gets touched first.
+
+1. Save the page's content. Copy the page's content in plain text and insert into raw folder (i.e data/raw/nyem-flooding.txt)
+2. Register new content/document into documents.json. Add one entry with a new unique doc_id, the title, the URL, today's collection date, the raw file path, and the name of the chunker to use. The chunker type determines which chunker to use.
+3. Pick chunker type. If no type exists (only faq, and general chunker so far) create new function based on document type.
+4. Rebuild the corpus. python ingest.py --chunks-only for incorporating the new chunks and python ingest.py to embed all of it.
+5. Update design document. Now that a new document has been implemented, the sources being used must be updated as well.
