@@ -1,0 +1,20 @@
+﻿
+Top score: 0.808  (threshold 0.4)
+
+[0.808] fema-ida-faq-ny-c17
+  FAQ: Setting the Record Straight on FEMA Assistance for Hurricane Ida-NY
+  https://www.fema.gov/fact-sheet/faq-setting-record-straight-fema-assistance-hurricane-ida-ny
+  Collected: 2026-12-06
+  Q: What documents will I need to apply for FEMA disaster assistance? A: Save time in filling out your application by having this information at hand:  Your name and Social Security Number  Name and SSN of any secondary or co-applicant Your current and pre-disaster address Names of all occupants of t...
+
+[0.705] fema-ida-faq-ny-c07
+  FAQ: Setting the Record Straight on FEMA Assistance for Hurricane Ida-NY
+  https://www.fema.gov/fact-sheet/faq-setting-record-straight-fema-assistance-hurricane-ida-ny
+  Collected: 2026-12-06
+  Ways to apply for FEMA disaster assistance:  Visit DisasterAssistance.gov, use the FEMA mobile app or call the FEMA Helpline at 800-621-3362. If you use video relay service (VRS), captioned telephone service or others, give FEMA the number for that service. Lines are open from 7 a.m. to 11 p.m. dail...
+
+[0.701] fema-ida-faq-ny-c26
+  FAQ: Setting the Record Straight on FEMA Assistance for Hurricane Ida-NY
+  https://www.fema.gov/fact-sheet/faq-setting-record-straight-fema-assistance-hurricane-ida-ny
+  Collected: 2026-12-06
+  Q. I own and live in a condo. Am I eligible for FEMA assistance? A: If you reside in one of the nine counties designated for federal disaster assistance for Ida and the damage to your unit was not covered by insurance, you may be eligible for certain kinds of help from FEMA. First, file a claim with...
